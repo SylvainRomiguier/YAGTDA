@@ -1,9 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { config as loadEnv } from 'dotenv';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+// vitest does not read .env — load the repo-root file like the runtime does
+loadEnv({ path: new URL('../../../../.env', import.meta.url) });
 
 import { DrizzleUserRepository } from '../../src/infrastructure/repositories/user-repository.js';
 import * as schema from '../../src/infrastructure/db/schema.js';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
 import { sql } from 'drizzle-orm';
 
 const runDb = process.env.RUN_DB_TESTS === '1';
@@ -11,19 +14,12 @@ const url = process.env.DATABASE_URL;
 
 describe.skipIf(!runDb || !url)('DrizzleUserRepository (integration)', () => {
   let db: NodePgDatabase<typeof schema>;
-  let client: pg.Client;
   let repo: DrizzleUserRepository;
 
   beforeAll(async () => {
-    client = new pg.Client({ connectionString: url });
-    await client.connect();
-    db = drizzle(client, { schema });
+    db = drizzle(url!, { schema });
     repo = new DrizzleUserRepository(db);
     await db.execute(sql`TRUNCATE refresh_tokens, users CASCADE`);
-  });
-
-  afterAll(async () => {
-    await client?.end();
   });
 
   it('creates and finds a user by email and id', async () => {

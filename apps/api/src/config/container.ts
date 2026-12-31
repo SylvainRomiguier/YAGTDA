@@ -1,5 +1,4 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
 
 import type { Env } from './env.js';
 import type {
@@ -30,10 +29,9 @@ export interface AppContainer {
   getMe: GetMe;
 }
 
-/** Manual composition root (plan: no DI framework). pg connects lazily — safe to build without a live DB. */
+/** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
 export function buildContainer(env: Env): AppContainer {
-  const client = new pg.Client({ connectionString: env.DATABASE_URL });
-  const db = drizzle(client, { schema });
+  const db = drizzle(env.DATABASE_URL, { schema });
 
   const userRepo = new DrizzleUserRepository(db);
   const refreshTokenRepo = new DrizzleRefreshTokenRepository(db);
