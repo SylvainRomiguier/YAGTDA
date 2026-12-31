@@ -2,6 +2,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 
 import { ProjectNotFoundError } from '../../domain/project.js';
+import { AssigneeNotMemberError, TicketNotFoundError } from '../../domain/ticket.js';
 import {
   AlreadyMemberError,
   InviteEmailMismatchError,
@@ -40,6 +41,14 @@ export function errorHandler(
   }
   if (error instanceof LastAdminError) {
     reply.code(409).send({ error: { code: 'last_admin', message: error.message } });
+    return;
+  }
+  if (error instanceof TicketNotFoundError) {
+    reply.code(404).send({ error: { code: 'ticket_not_found', message: error.message } });
+    return;
+  }
+  if (error instanceof AssigneeNotMemberError) {
+    reply.code(400).send({ error: { code: 'assignee_not_member', message: error.message } });
     return;
   }
   if (error instanceof ProjectNotFoundError) {

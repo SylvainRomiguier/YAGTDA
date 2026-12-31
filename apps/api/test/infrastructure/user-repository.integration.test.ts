@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 loadEnv({ path: new URL('../../../../.env', import.meta.url) });
 
 import { DrizzleUserRepository } from '../../src/infrastructure/repositories/user-repository.js';
+import { DrizzleTicketRepository } from '../../src/infrastructure/repositories/ticket-repository.js';
 import * as schema from '../../src/infrastructure/db/schema.js';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
@@ -20,6 +21,23 @@ describe.skipIf(!runDb || !url)('DrizzleUserRepository (integration)', () => {
     db = drizzle(url!, { schema });
     repo = new DrizzleUserRepository(db);
     await db.execute(sql`TRUNCATE refresh_tokens, users CASCADE`);
+  });
+
+  it('numbers tickets per project and orders by position', async () => {
+    const user = await repo.create({ email: `num-${Date.now()}@example.com`, passwordHash: 'h', displayName: 'Num' });
+    const crew = await db.insert(schema.crews).values({ name: 'C' }).returning();
+    const project = await db.insert(schema.projects).values({ crewId: crew[0]!.id, name: 'P' }).returning();
+    const repo2 = new DrizzleTicketRepository(db);
+
+    const t1 = await repo2.create({ projectId: project[0]!.id, title: 'A', type: 'task', status: 'backlog', priority: 'medium' });
+    const t2 = await repo2.create({ projectId: project[0]!.id, title: 'B', type: 'task', status: 'backlog', priority: 'medium' });
+    expect(t1.number).toBe(1);
+    expect(t2.number).toBe(2);
+    expect(t2.position).toBeGreaterThan(t1.position);
+
+    const list = await repo2.listByProject(project[0]!.id, {});
+    expect(list.map((t) => t.number)).toEqual([1, 2]);
+    void user;
   });
 
   it('creates and finds a user by email and id', async () => {

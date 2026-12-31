@@ -4,6 +4,10 @@ import { CreateInvite, ListInvites, AcceptInvite } from '../../src/application/u
 import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../../src/application/use-cases/project-use-cases.js';
 import type { ProjectRepository } from '../../src/application/project-ports.js';
 import type { Project } from '../../src/domain/project.js';
+import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } from '../../src/application/use-cases/ticket-use-cases.js';
+import type { TicketCreateData, TicketRepository } from '../../src/application/ticket-ports.js';
+import type { TicketFilters } from '@yagtda/shared';
+import type { Ticket } from '../../src/domain/ticket.js';
 import type { InviteRepository } from '../../src/application/invite-ports.js';
 import type { Invite } from '../../src/domain/invite.js';
 import type { CrewMemberRepository, CrewRepository } from '../../src/application/crew-ports.js';
@@ -181,12 +185,61 @@ export class InMemoryProjects implements ProjectRepository {
   }
 }
 
+export class InMemoryTickets implements TicketRepository {
+  tickets: Ticket[] = [];
+  private seq = 0;
+  async findById(id: string) {
+    return this.tickets.find((t) => t.id === id) ?? null;
+  }
+  async listByProject(projectId: string, filters: TicketFilters) {
+    return this.tickets
+      .filter((t) => t.projectId === projectId)
+      .filter((t) => !filters.status || t.status === filters.status)
+      .filter((t) => !filters.assignee || t.assigneeId === filters.assignee)
+      .filter((t) => !filters.epic || t.epicId === filters.epic)
+      .filter((t) => !filters.sprint || t.sprintId === filters.sprint)
+      .sort((a, b) => a.position - b.position);
+  }
+  async create(data: TicketCreateData) {
+    const projectTickets = this.tickets.filter((t) => t.projectId === data.projectId);
+    const now = new Date();
+    const ticket: Ticket = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      projectId: data.projectId,
+      number: projectTickets.length + 1,
+      title: data.title,
+      description: data.description ?? null,
+      type: data.type,
+      status: data.status,
+      priority: data.priority,
+      estimateHours: data.estimateHours ?? null,
+      assigneeId: data.assigneeId ?? null,
+      epicId: data.epicId ?? null,
+      sprintId: data.sprintId ?? null,
+      position: projectTickets.length + 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.tickets.push(ticket);
+    return ticket;
+  }
+  async update(id: string, data: Partial<Omit<Ticket, 'id' | 'projectId' | 'number' | 'createdAt'>>) {
+    const ticket = this.tickets.find((t) => t.id === id)!;
+    Object.assign(ticket, data, { updatedAt: new Date() });
+    return ticket;
+  }
+  async delete(id: string) {
+    this.tickets = this.tickets.filter((t) => t.id !== id);
+  }
+}
+
 export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const crewRepo = new InMemoryCrews();
   const crewMemberRepo = new InMemoryCrewMembers();
   const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
   const inviteRepo = new InMemoryInvites();
   const projectRepo = new InMemoryProjects();
+  const ticketRepo = new InMemoryTickets();
   return {
     crewRepo,
     crewMemberRepo,
@@ -207,6 +260,12 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     listProjects: new ListProjects(crewAccess, projectRepo),
     updateProject: new UpdateProject(crewAccess, projectRepo),
     deleteProject: new DeleteProject(crewAccess, projectRepo),
+    ticketRepo,
+    createTicket: new CreateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
+    listTickets: new ListTickets(crewAccess, projectRepo, ticketRepo),
+    updateTicket: new UpdateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
+    moveTicket: new MoveTicket(crewAccess, projectRepo, ticketRepo),
+    deleteTicket: new DeleteTicket(crewAccess, projectRepo, ticketRepo),
   };
 }
 

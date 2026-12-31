@@ -19,6 +19,9 @@ import { DrizzleRefreshTokenRepository } from '../infrastructure/repositories/re
 import { DrizzleCrewRepository, DrizzleCrewMemberRepository } from '../infrastructure/repositories/crew-repository.js';
 import { DrizzleInviteRepository } from '../infrastructure/repositories/invite-repository.js';
 import { DrizzleProjectRepository } from '../infrastructure/repositories/project-repository.js';
+import { DrizzleTicketRepository } from '../infrastructure/repositories/ticket-repository.js';
+import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } from '../application/use-cases/ticket-use-cases.js';
+import type { TicketRepository } from '../application/ticket-ports.js';
 import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../application/use-cases/project-use-cases.js';
 import type { ProjectRepository } from '../application/project-ports.js';
 import { AcceptInvite, CreateInvite, ListInvites } from '../application/use-cases/invite-use-cases.js';
@@ -64,6 +67,12 @@ export interface AppContainer {
   listProjects: ListProjects;
   updateProject: UpdateProject;
   deleteProject: DeleteProject;
+  ticketRepo: TicketRepository;
+  createTicket: CreateTicket;
+  listTickets: ListTickets;
+  updateTicket: UpdateTicket;
+  moveTicket: MoveTicket;
+  deleteTicket: DeleteTicket;
 }
 
 /** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
@@ -85,6 +94,7 @@ export function buildContainer(env: Env): AppContainer {
   const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
   const inviteRepo = new DrizzleInviteRepository(db);
   const projectRepo = new DrizzleProjectRepository(db);
+  const ticketRepo = new DrizzleTicketRepository(db);
 
   return {
     userRepo,
@@ -114,5 +124,11 @@ export function buildContainer(env: Env): AppContainer {
     listProjects: new ListProjects(crewAccess, projectRepo),
     updateProject: new UpdateProject(crewAccess, projectRepo),
     deleteProject: new DeleteProject(crewAccess, projectRepo),
+    ticketRepo,
+    createTicket: new CreateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
+    listTickets: new ListTickets(crewAccess, projectRepo, ticketRepo),
+    updateTicket: new UpdateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
+    moveTicket: new MoveTicket(crewAccess, projectRepo, ticketRepo),
+    deleteTicket: new DeleteTicket(crewAccess, projectRepo, ticketRepo),
   };
 }

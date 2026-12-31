@@ -1,6 +1,7 @@
-import { pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { integer, pgTable, primaryKey, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import type { CrewRole } from '../../domain/crew.js';
+import type { TicketPriority, TicketStatus, TicketType } from '../../domain/ticket.js';
 
 /** Drizzle schema — infrastructure layer only (AGENTS.md §2). */
 
@@ -53,6 +54,26 @@ export const projects = pgTable('projects', {
   color: text('color'),
   description: text('description'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tickets = pgTable('tickets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  projectId: uuid('project_id')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  number: integer('number').notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  type: text('type').$type<TicketType>().notNull().default('task'),
+  status: text('status').$type<TicketStatus>().notNull().default('backlog'),
+  priority: text('priority').$type<TicketPriority>().notNull().default('medium'),
+  estimateHours: real('estimate_hours'),
+  assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+  epicId: uuid('epic_id'),
+  sprintId: uuid('sprint_id'),
+  position: real('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const invites = pgTable('invites', {
