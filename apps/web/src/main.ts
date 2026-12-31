@@ -7,7 +7,8 @@ import '@mdi/font/css/materialdesignicons.css';
 import 'vuetify/styles';
 
 import App from './App.vue';
+import { router } from './router/index.js';
 
 const vuetify = createVuetify({ components, directives });
 
-createApp(App).use(createPinia()).use(vuetify).mount('#app');
+createApp(App).use(createPinia()).use(vuetify).use(router).mount('#app');

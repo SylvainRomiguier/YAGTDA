@@ -11,7 +11,7 @@ export default tseslint.config(
     files: ['**/*.vue', 'apps/web/**/*.ts'],
   })),
   {
-    files: ['**/*.vue'],
+    files: ['**/*.vue', 'apps/web/**/*.ts'],
     languageOptions: {
       parser: vueParser,
       parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
