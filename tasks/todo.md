@@ -16,7 +16,7 @@
 
 - [x] **Task 3: Auth backend** — shared zod auth schemas, `User` domain, Register/Login/Refresh/Me use cases, bcrypt + `@fastify/jwt` adapters, `users` table + repo, `/api/v1/auth/*` routes, tests. _(M, deps: 2)_
 - [x] **Task 4: Auth frontend** — typed api client (zod-validated), auth store (access in memory, refresh httpOnly cookie), login/register pages, router guards, `/auth/me` bootstrap. _(M, deps: 3)_
-- [ ] **Task 5: Crews backend** — crew CRUD, `crew_members` roles, membership authorization in use cases (403), tests. _(M, deps: 4)_
+- [x] **Task 5: Crews backend** — crew CRUD, `crew_members` roles, membership authorization in use cases (403), tests. _(M, deps: 4)_
 - [ ] **Task 6: Invites backend** — invite by email (token + expiry), accept-join, tests. _(S, deps: 5)_
 - [ ] **Task 7: Crews UI** — crew list, create, dashboard (members, invite dialog, roles). _(M, deps: 5, 6)_
 

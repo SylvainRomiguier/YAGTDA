@@ -1,0 +1,175 @@
+import type { FastifyInstance } from 'fastify';
+
+import type { CrewMemberRepository, CrewRepository } from '../../src/application/crew-ports.js';
+import type { Crew, CrewMembership, CrewRole } from '../../src/domain/crew.js';
+import type { AppContainer } from '../../src/config/container.js';
+import {
+  type PasswordHasher,
+  type RefreshTokenRepository,
+  type UserRepository,
+} from '../../src/application/ports.js';
+import type { User } from '../../src/domain/user.js';
+import { JwtTokenService } from '../../src/infrastructure/security/jwt-token-service.js';
+import { RegisterUser } from '../../src/application/use-cases/register-user.js';
+import { LoginUser } from '../../src/application/use-cases/login-user.js';
+import { RefreshSession } from '../../src/application/use-cases/refresh-session.js';
+import { GetMe } from '../../src/application/use-cases/get-me.js';
+import { SessionIssuer } from '../../src/application/services/session-issuer.js';
+import {
+  CrewAccess,
+  CreateCrew,
+  DeleteCrew,
+  GetCrew,
+  ListMembers,
+  ListMyCrews,
+  RemoveMember,
+  UpdateCrew,
+} from '../../src/application/use-cases/crew-use-cases.js';
+
+export const SECRET = new TextEncoder().encode('test-secret-0123456789');
+
+export class InMemoryCrews implements CrewRepository {
+  crews = new Map<string, Crew>();
+  private seq = 0;
+  async findById(id: string) {
+    return this.crews.get(id) ?? null;
+  }
+  async create(name: string) {
+    const crew: Crew = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      name,
+      createdAt: new Date(),
+    };
+    this.crews.set(crew.id, crew);
+    return crew;
+  }
+  async update(id: string, name: string) {
+    const crew = this.crews.get(id)!;
+    crew.name = name;
+    return crew;
+  }
+  async delete(id: string) {
+    this.crews.delete(id);
+  }
+}
+
+export class InMemoryCrewMembers implements CrewMemberRepository {
+  members: CrewMembership[] = [];
+  async find(crewId: string, userId: string) {
+    return this.members.find((m) => m.crewId === crewId && m.userId === userId) ?? null;
+  }
+  async listByCrew(crewId: string) {
+    return this.members.filter((m) => m.crewId === crewId);
+  }
+  async listByUser(userId: string) {
+    return this.members.filter((m) => m.userId === userId);
+  }
+  async add(crewId: string, userId: string, role: CrewRole) {
+    const membership: CrewMembership = { crewId, userId, role, joinedAt: new Date() };
+    this.members.push(membership);
+    return membership;
+  }
+  async remove(crewId: string, userId: string) {
+    this.members = this.members.filter((m) => !(m.crewId === crewId && m.userId === userId));
+  }
+  async countAdmins(crewId: string) {
+    return this.members.filter((m) => m.crewId === crewId && m.role === 'admin').length;
+  }
+}
+
+export class InMemoryUsers implements UserRepository {
+  users = new Map<string, User>();
+  async findByEmail(email: string) {
+    return [...this.users.values()].find((u) => u.email === email) ?? null;
+  }
+  async findById(id: string) {
+    return this.users.get(id) ?? null;
+  }
+  async create(data: { email: string; passwordHash: string; displayName: string }) {
+    const user: User = {
+      id: `00000000-0000-4000-8000-${String(this.users.size + 1).padStart(12, '0')}`,
+      createdAt: new Date(),
+      ...data,
+    };
+    this.users.set(user.id, user);
+    return user;
+  }
+}
+
+export class PlainHasher implements PasswordHasher {
+  async hash(plain: string) {
+    return `h:${plain}`;
+  }
+  async compare(plain: string, hashed: string) {
+    return hashed === `h:${plain}`;
+  }
+}
+
+export class InMemoryRefreshTokens implements RefreshTokenRepository {
+  tokens = new Map<string, { userId: string; expiresAt: Date; revoked: boolean }>();
+  async create(userId: string, tokenHash: string, expiresAt: Date) {
+    this.tokens.set(tokenHash, { userId, expiresAt, revoked: false });
+  }
+  async findValidByHash(tokenHash: string) {
+    const t = this.tokens.get(tokenHash);
+    if (!t || t.revoked || t.expiresAt <= new Date()) return null;
+    return { userId: t.userId, expiresAt: t.expiresAt };
+  }
+  async revoke(tokenHash: string) {
+    const t = this.tokens.get(tokenHash);
+    if (t) t.revoked = true;
+  }
+}
+
+export function buildCrewParts() {
+  const crewRepo = new InMemoryCrews();
+  const crewMemberRepo = new InMemoryCrewMembers();
+  const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
+  return {
+    crewRepo,
+    crewMemberRepo,
+    crewAccess,
+    createCrew: new CreateCrew(crewRepo, crewMemberRepo),
+    listMyCrews: new ListMyCrews(crewRepo, crewMemberRepo),
+    getCrew: new GetCrew(crewRepo, crewMemberRepo),
+    updateCrew: new UpdateCrew(crewAccess, crewRepo),
+    deleteCrew: new DeleteCrew(crewAccess, crewRepo),
+    listMembers: new ListMembers(crewAccess, crewMemberRepo),
+    removeMember: new RemoveMember(crewAccess, crewMemberRepo),
+  };
+}
+
+export function buildTestContainer(): AppContainer {
+  const userRepo = new InMemoryUsers();
+  const refreshTokenRepo = new InMemoryRefreshTokens();
+  const tokenService = new JwtTokenService(SECRET, '15m', 30);
+  const hasher = new PlainHasher();
+  const issuer = new SessionIssuer(tokenService, refreshTokenRepo);
+  return {
+    userRepo,
+    refreshTokenRepo,
+    hasher,
+    tokenService,
+    registerUser: new RegisterUser(userRepo, hasher, issuer),
+    loginUser: new LoginUser(userRepo, hasher, issuer),
+    refreshSession: new RefreshSession(userRepo, refreshTokenRepo, tokenService, issuer),
+    getMe: new GetMe(userRepo),
+    ...buildCrewParts(),
+  };
+}
+
+export const testEnv = {
+  NODE_ENV: 'test' as const,
+  PORT: 0,
+  DATABASE_URL: 'postgres://unused:***@localhost:1/unused',
+  JWT_SECRET: 'test-secret-0123456789',
+  ACCESS_TOKEN_TTL: '15m',
+  REFRESH_TOKEN_TTL_DAYS: 30,
+};
+
+export const registerBody = { email: 'ada@example.com', password: 'password1', displayName: 'Ada' };
+
+export async function tokenFor(app: FastifyInstance, body = registerBody) {
+  const res = await app.inject({ method: 'POST', url: '/api/v1/auth/register', payload: body });
+  return res.json().accessToken as string;
+}

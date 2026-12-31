@@ -2,6 +2,12 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 
 import {
+  CrewNotFoundError,
+  LastAdminError,
+  NotACrewAdminError,
+  NotACrewMemberError,
+} from '../../domain/crew.js';
+import {
   EmailAlreadyUsedError,
   InvalidCredentialsError,
   InvalidSessionError,
@@ -15,6 +21,18 @@ export function errorHandler(
 ): void {
   if (error instanceof EmailAlreadyUsedError) {
     reply.code(409).send({ error: { code: 'email_already_used', message: error.message } });
+    return;
+  }
+  if (error instanceof CrewNotFoundError) {
+    reply.code(404).send({ error: { code: 'crew_not_found', message: error.message } });
+    return;
+  }
+  if (error instanceof NotACrewMemberError || error instanceof NotACrewAdminError) {
+    reply.code(403).send({ error: { code: 'forbidden', message: error.message } });
+    return;
+  }
+  if (error instanceof LastAdminError) {
+    reply.code(409).send({ error: { code: 'last_admin', message: error.message } });
     return;
   }
   if (error instanceof InvalidCredentialsError || error instanceof InvalidSessionError) {

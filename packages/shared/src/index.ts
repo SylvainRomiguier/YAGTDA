@@ -5,3 +5,4 @@
 export const SHARED_PACKAGE = '@yagtda/shared';
 
 export * from './auth.js';
+export * from './crew.js';

@@ -16,6 +16,18 @@ import { BcryptHasher } from '../infrastructure/security/bcrypt-hasher.js';
 import { JwtTokenService } from '../infrastructure/security/jwt-token-service.js';
 import { DrizzleUserRepository } from '../infrastructure/repositories/user-repository.js';
 import { DrizzleRefreshTokenRepository } from '../infrastructure/repositories/refresh-token-repository.js';
+import { DrizzleCrewRepository, DrizzleCrewMemberRepository } from '../infrastructure/repositories/crew-repository.js';
+import {
+  CrewAccess,
+  CreateCrew,
+  DeleteCrew,
+  GetCrew,
+  ListMembers,
+  ListMyCrews,
+  RemoveMember,
+  UpdateCrew,
+} from '../application/use-cases/crew-use-cases.js';
+import type { CrewMemberRepository, CrewRepository } from '../application/crew-ports.js';
 import * as schema from '../infrastructure/db/schema.js';
 
 export interface AppContainer {
@@ -27,6 +39,16 @@ export interface AppContainer {
   loginUser: LoginUser;
   refreshSession: RefreshSession;
   getMe: GetMe;
+  crewRepo: CrewRepository;
+  crewMemberRepo: CrewMemberRepository;
+  crewAccess: CrewAccess;
+  createCrew: CreateCrew;
+  listMyCrews: ListMyCrews;
+  getCrew: GetCrew;
+  updateCrew: UpdateCrew;
+  deleteCrew: DeleteCrew;
+  listMembers: ListMembers;
+  removeMember: RemoveMember;
 }
 
 /** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
@@ -43,6 +65,10 @@ export function buildContainer(env: Env): AppContainer {
   );
   const sessionIssuer = new SessionIssuer(tokenService, refreshTokenRepo);
 
+  const crewRepo = new DrizzleCrewRepository(db);
+  const crewMemberRepo = new DrizzleCrewMemberRepository(db);
+  const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
+
   return {
     userRepo,
     refreshTokenRepo,
@@ -52,5 +78,15 @@ export function buildContainer(env: Env): AppContainer {
     loginUser: new LoginUser(userRepo, hasher, sessionIssuer),
     refreshSession: new RefreshSession(userRepo, refreshTokenRepo, tokenService, sessionIssuer),
     getMe: new GetMe(userRepo),
+    crewRepo,
+    crewMemberRepo,
+    crewAccess,
+    createCrew: new CreateCrew(crewRepo, crewMemberRepo),
+    listMyCrews: new ListMyCrews(crewRepo, crewMemberRepo),
+    getCrew: new GetCrew(crewRepo, crewMemberRepo),
+    updateCrew: new UpdateCrew(crewAccess, crewRepo),
+    deleteCrew: new DeleteCrew(crewAccess, crewRepo),
+    listMembers: new ListMembers(crewAccess, crewMemberRepo),
+    removeMember: new RemoveMember(crewAccess, crewMemberRepo),
   };
 }

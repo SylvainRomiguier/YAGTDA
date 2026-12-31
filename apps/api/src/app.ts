@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { buildContainer, type AppContainer } from './config/container.js';
 import { parseEnv, type Env } from './config/env.js';
 import { authRoutes } from './infrastructure/http/auth-routes.js';
+import { crewRoutes } from './infrastructure/http/crew-routes.js';
 import { errorHandler } from './infrastructure/http/error-handler.js';
 
 export interface AppOptions {
@@ -24,6 +25,7 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
   app.get('/healthz', () => ({ status: 'ok' }));
   app.get('/api/v1/health', () => ({ service: '@yagtda/api' }));
   app.register((instance) => authRoutes(instance, container), { prefix: '/api/v1/auth' });
+  app.register((instance) => crewRoutes(instance, container), { prefix: '/api/v1' });
 
   await app.ready();
   return app;
