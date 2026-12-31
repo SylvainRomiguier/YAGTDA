@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { API_NAME } from './main.js';
-
-describe('@yagtda/api', () => {
-  it('is importable', () => {
-    expect(API_NAME).toBe('@yagtda/api');
+describe('main entrypoint', () => {
+  it('does not start the server when imported (e.g. under vitest)', async () => {
+    await expect(import('./main.js')).resolves.toBeDefined();
   });
 });

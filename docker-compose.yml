@@ -1,0 +1,24 @@
+name: yagtda
+
+services:
+  db:
+    image: postgres:latest
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-yagtda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yagtda}
+      POSTGRES_DB: ${POSTGRES_DB:-yagtda}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-yagtda} -d ${POSTGRES_DB:-yagtda}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
