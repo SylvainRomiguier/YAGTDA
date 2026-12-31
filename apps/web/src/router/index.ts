@@ -4,6 +4,8 @@ import { useAuthStore } from '../stores/auth.js';
 import LoginPage from '../components/pages/LoginPage.vue';
 import RegisterPage from '../components/pages/RegisterPage.vue';
 import HomePage from '../components/pages/HomePage.vue';
+import CrewListPage from '../components/pages/CrewListPage.vue';
+import CrewDashboardPage from '../components/pages/CrewDashboardPage.vue';
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -11,6 +13,8 @@ export const router = createRouter({
     { path: '/login', component: LoginPage, meta: { guestOnly: true } },
     { path: '/register', component: RegisterPage, meta: { guestOnly: true } },
     { path: '/', component: HomePage, meta: { requiresAuth: true } },
+    { path: '/crews', component: CrewListPage, meta: { requiresAuth: true } },
+    { path: '/crews/:id', component: CrewDashboardPage, meta: { requiresAuth: true } },
   ],
 });
 

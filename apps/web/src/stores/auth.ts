@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import type { PublicUser } from '@yagtda/shared';
 
 import * as authApi from '../api/auth.js';
-import { ApiError } from '../api/client.js';
+import { ApiError, setTokenProviders } from '../api/client.js';
 
 /**
  * Access token lives in memory only; the refresh token is an httpOnly cookie
@@ -15,6 +15,23 @@ export const useAuthStore = defineStore('auth', () => {
   const initialized = ref(false);
 
   const isAuthenticated = computed(() => user.value !== null);
+
+  // The api client pulls the in-memory token and can refresh it once on 401.
+  setTokenProviders({
+    get: () => accessToken.value,
+    refreshOnce: async () => {
+      try {
+        const session = await authApi.refresh();
+        user.value = session.user;
+        accessToken.value = session.accessToken;
+        return true;
+      } catch {
+        user.value = null;
+        accessToken.value = null;
+        return false;
+      }
+    },
+  });
 
   /** Called once by the router guard: try /me, fall back to cookie refresh. */
   async function bootstrap(): Promise<void> {

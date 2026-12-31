@@ -10,5 +10,9 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    server: {
+      // vuetify ships .css imports that node's loader can't handle untransformed
+      deps: { inline: ['vuetify'] },
+    },
   },
 });

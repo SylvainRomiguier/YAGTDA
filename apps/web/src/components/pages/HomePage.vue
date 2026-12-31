@@ -14,14 +14,23 @@ const auth = useAuthStore();
       Welcome{{ auth.user ? `, ${auth.user.displayName}` : '' }}
     </h1>
     <p class="text-medium-emphasis">
-      Crews land in Task 7 — this page proves the auth loop end to end.
+      Pick up where you left off.
     </p>
-    <v-btn
-      variant="outlined"
-      prepend-icon="mdi-logout"
-      @click="auth.logout()"
-    >
-      Sign out
-    </v-btn>
+    <div class="d-flex ga-2">
+      <v-btn
+        color="primary"
+        prepend-icon="mdi-account-group"
+        :to="{ path: '/crews' }"
+      >
+        Go to crews
+      </v-btn>
+      <v-btn
+        variant="outlined"
+        prepend-icon="mdi-logout"
+        @click="auth.logout()"
+      >
+        Sign out
+      </v-btn>
+    </div>
   </v-container>
 </template>
