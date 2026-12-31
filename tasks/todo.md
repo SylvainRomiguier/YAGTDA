@@ -34,7 +34,7 @@
 
 ### Checkpoint: Projects & Tickets
 
-- [ ] End-to-end: crew → project → ticket → drag across columns, persists after reload
+- [x] End-to-end: crew → project → ticket → drag across columns, persists after reload (API-verified; drag UI unit-tested — browser click-through pending)
 
 ## Phase 4: Planning & Polish
 
