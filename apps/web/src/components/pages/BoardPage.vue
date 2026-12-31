@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { VueDraggable, type DraggableEvent } from 'vue-draggable-plus';
 import type { ProjectPublic, TicketPublic, TicketStatus } from '@yagtda/shared';
 
 import * as projectsApi from '../../api/projects.js';
 import { useTicketsStore } from '../../stores/tickets.js';
+import { useDragAndDrop } from '../../composables/useDragAndDrop.js';
 import TicketCard from '../molecules/TicketCard.vue';
 
 const route = useRoute();
 const router = useRouter();
 const tickets = useTicketsStore();
+const { handleDrop } = useDragAndDrop();
 
 const project = ref<ProjectPublic | null>(null);
 
@@ -20,8 +23,30 @@ const columns = [
   { status: 'done', label: 'Done', icon: 'mdi-check-circle-outline', color: 'success' },
 ] as const;
 
-function columnTickets(status: TicketStatus): TicketPublic[] {
-  return tickets.byStatus[status] ?? [];
+/** Local mutable copies for sortablejs; the store stays the source of truth. */
+const lists = ref<Record<TicketStatus, TicketPublic[]>>({
+  backlog: [],
+  todo: [],
+  in_progress: [],
+  done: [],
+});
+
+watch(
+  () => tickets.byStatus,
+  (grouped) => {
+    lists.value = {
+      backlog: [...grouped.backlog],
+      todo: [...grouped.todo],
+      in_progress: [...grouped.in_progress],
+      done: [...grouped.done],
+    };
+  },
+  { deep: true, immediate: true },
+);
+
+async function onChange(status: TicketStatus, event: DraggableEvent<TicketPublic>): Promise<void> {
+  // event.data is the dragged ticket; source-list calls no-op (id not found there).
+  await handleDrop(event.data.id, status, lists.value[status]);
 }
 
 onMounted(async () => {
@@ -82,21 +107,25 @@ onMounted(async () => {
               size="x-small"
               class="ml-2"
             >
-              {{ columnTickets(col.status).length }}
+              {{ lists[col.status].length }}
             </v-chip>
           </div>
-          <div class="d-flex flex-column ga-2">
-            <TicketCard
-              v-for="ticket in columnTickets(col.status)"
-              :key="ticket.id"
-              :ticket="ticket"
-            />
-            <div
-              v-if="columnTickets(col.status).length === 0"
-              class="text-center text-medium-emphasis text-caption py-4"
-            >
-              Empty
-            </div>
+          <VueDraggable
+            v-model="lists[col.status]"
+            group="tickets"
+            item-key="id"
+            class="d-flex flex-column ga-2"
+            @change="onChange(col.status, $event)"
+          >
+            <template #item="{ element }">
+              <TicketCard :ticket="element" />
+            </template>
+          </VueDraggable>
+          <div
+            v-if="lists[col.status].length === 0"
+            class="text-center text-medium-emphasis text-caption py-4"
+          >
+            Empty
           </div>
         </div>
       </v-col>
