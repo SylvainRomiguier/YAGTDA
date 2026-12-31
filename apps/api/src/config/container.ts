@@ -20,6 +20,9 @@ import { DrizzleCrewRepository, DrizzleCrewMemberRepository } from '../infrastru
 import { DrizzleInviteRepository } from '../infrastructure/repositories/invite-repository.js';
 import { DrizzleProjectRepository } from '../infrastructure/repositories/project-repository.js';
 import { DrizzleTicketRepository } from '../infrastructure/repositories/ticket-repository.js';
+import { DrizzleEpicRepository } from '../infrastructure/repositories/epic-repository.js';
+import { CreateEpic, DeleteEpic, ListEpics, UpdateEpic } from '../application/use-cases/epic-use-cases.js';
+import type { EpicRepository } from '../application/epic-ports.js';
 import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } from '../application/use-cases/ticket-use-cases.js';
 import type { TicketRepository } from '../application/ticket-ports.js';
 import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../application/use-cases/project-use-cases.js';
@@ -73,6 +76,11 @@ export interface AppContainer {
   updateTicket: UpdateTicket;
   moveTicket: MoveTicket;
   deleteTicket: DeleteTicket;
+  epicRepo: EpicRepository;
+  createEpic: CreateEpic;
+  listEpics: ListEpics;
+  updateEpic: UpdateEpic;
+  deleteEpic: DeleteEpic;
 }
 
 /** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
@@ -95,6 +103,7 @@ export function buildContainer(env: Env): AppContainer {
   const inviteRepo = new DrizzleInviteRepository(db);
   const projectRepo = new DrizzleProjectRepository(db);
   const ticketRepo = new DrizzleTicketRepository(db);
+  const epicRepo = new DrizzleEpicRepository(db);
 
   return {
     userRepo,
@@ -130,5 +139,10 @@ export function buildContainer(env: Env): AppContainer {
     updateTicket: new UpdateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
     moveTicket: new MoveTicket(crewAccess, projectRepo, ticketRepo),
     deleteTicket: new DeleteTicket(crewAccess, projectRepo, ticketRepo),
+    epicRepo,
+    createEpic: new CreateEpic(crewAccess, projectRepo, epicRepo),
+    listEpics: new ListEpics(crewAccess, projectRepo, epicRepo),
+    updateEpic: new UpdateEpic(crewAccess, projectRepo, epicRepo),
+    deleteEpic: new DeleteEpic(crewAccess, projectRepo, epicRepo),
   };
 }

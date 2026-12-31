@@ -56,6 +56,17 @@ export const projects = pgTable('projects', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const epics = pgTable('epics', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  projectId: uuid('project_id')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  color: text('color'),
+  icon: text('icon'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const tickets = pgTable('tickets', {
   id: uuid('id').primaryKey().defaultRandom(),
   projectId: uuid('project_id')

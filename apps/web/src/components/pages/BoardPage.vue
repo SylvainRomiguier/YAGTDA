@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { VueDraggable, type DraggableEvent } from 'vue-draggable-plus';
-import type { ProjectPublic, TicketPublic, TicketStatus } from '@yagtda/shared';
+import type { EpicPublic, ProjectPublic, TicketPublic, TicketStatus } from '@yagtda/shared';
 
 import * as projectsApi from '../../api/projects.js';
+import * as epicsApi from '../../api/epics.js';
 import { useTicketsStore } from '../../stores/tickets.js';
 import { useDragAndDrop } from '../../composables/useDragAndDrop.js';
 import TicketCard from '../molecules/TicketCard.vue';
@@ -15,6 +16,10 @@ const tickets = useTicketsStore();
 const { handleDrop } = useDragAndDrop();
 
 const project = ref<ProjectPublic | null>(null);
+const epics = ref<EpicPublic[]>([]);
+const groupBy = ref<'status' | 'epic'>('status');
+
+const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 
 const columns = [
   { status: 'backlog', label: 'Backlog', icon: 'mdi-inbox-outline', color: 'grey' },
@@ -49,6 +54,44 @@ async function onChange(status: TicketStatus, event: DraggableEvent<TicketPublic
   await handleDrop(event.data.id, status, lists.value[status]);
 }
 
+interface BoardGroup {
+  key: string;
+  label: string;
+  icon: string;
+  color: string;
+  tickets: TicketPublic[];
+  status?: TicketStatus;
+}
+
+const groups = computed<BoardGroup[]>(() => {
+  if (groupBy.value === 'status') {
+    return columns.map((c) => ({
+      key: c.status,
+      label: c.label,
+      icon: c.icon,
+      color: c.color,
+      tickets: lists.value[c.status],
+      status: c.status,
+    }));
+  }
+  const all = tickets.tickets;
+  const result: BoardGroup[] = epics.value.map((e) => ({
+    key: e.id,
+    label: e.name,
+    icon: e.icon ?? 'mdi-star',
+    color: e.color ?? 'grey',
+    tickets: all.filter((t) => t.epicId === e.id),
+  }));
+  result.push({
+    key: 'none',
+    label: 'No epic',
+    icon: 'mdi-minus',
+    color: 'grey',
+    tickets: all.filter((t) => !t.epicId),
+  });
+  return result;
+});
+
 onMounted(async () => {
   const id = route.params.id as string;
   project.value = await projectsApi.getProject(id).catch(() => null);
@@ -56,7 +99,10 @@ onMounted(async () => {
     await router.push('/crews');
     return;
   }
-  await tickets.load(id);
+  await Promise.all([
+    tickets.load(id),
+    epicsApi.listEpics(id).then((e) => (epics.value = e)).catch(() => undefined),
+  ]);
 });
 </script>
 
@@ -86,10 +132,26 @@ onMounted(async () => {
       </h1>
     </div>
 
+    <div class="d-flex align-center mb-3">
+      <span class="text-caption text-medium-emphasis mr-2">Group by</span>
+      <v-btn-toggle
+        v-model="groupBy"
+        mandatory
+        density="comfortable"
+      >
+        <v-btn value="status">
+          Status
+        </v-btn>
+        <v-btn value="epic">
+          Epic
+        </v-btn>
+      </v-btn-toggle>
+    </div>
+
     <v-row class="board-row">
       <v-col
-        v-for="col in columns"
-        :key="col.status"
+        v-for="group in groups"
+        :key="group.key"
         cols="12"
         md="3"
         sm="6"
@@ -97,32 +159,47 @@ onMounted(async () => {
         <div class="board-column">
           <div class="d-flex align-center mb-2">
             <v-icon
-              :icon="col.icon"
-              :color="col.color"
+              :icon="group.icon"
+              :color="group.color"
               size="small"
               class="mr-1"
             />
-            <span class="text-subtitle-2">{{ col.label }}</span>
+            <span class="text-subtitle-2">{{ group.label }}</span>
             <v-chip
               size="x-small"
               class="ml-2"
             >
-              {{ lists[col.status].length }}
+              {{ group.tickets.length }}
             </v-chip>
           </div>
           <VueDraggable
-            v-model="lists[col.status]"
+            v-if="group.status"
+            v-model="lists[group.status]"
             group="tickets"
             item-key="id"
             class="d-flex flex-column ga-2"
-            @change="onChange(col.status, $event)"
+            @change="onChange(group.status!, $event)"
           >
             <template #item="{ element }">
-              <TicketCard :ticket="element" />
+              <TicketCard
+                :ticket="element"
+                :epic-name="epicById.get(element.epicId ?? '')?.name ?? null"
+                :epic-color="epicById.get(element.epicId ?? '')?.color ?? null"
+              />
             </template>
           </VueDraggable>
           <div
-            v-if="lists[col.status].length === 0"
+            v-else
+            class="d-flex flex-column ga-2"
+          >
+            <TicketCard
+              v-for="ticket in group.tickets"
+              :key="ticket.id"
+              :ticket="ticket"
+            />
+          </div>
+          <div
+            v-if="group.tickets.length === 0"
             class="text-center text-medium-emphasis text-caption py-4"
           >
             Empty

@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 
 import { ProjectNotFoundError } from '../../domain/project.js';
 import { AssigneeNotMemberError, TicketNotFoundError } from '../../domain/ticket.js';
+import { EpicNotFoundError } from '../../domain/epic.js';
 import {
   AlreadyMemberError,
   InviteEmailMismatchError,
@@ -41,6 +42,10 @@ export function errorHandler(
   }
   if (error instanceof LastAdminError) {
     reply.code(409).send({ error: { code: 'last_admin', message: error.message } });
+    return;
+  }
+  if (error instanceof EpicNotFoundError) {
+    reply.code(404).send({ error: { code: 'epic_not_found', message: error.message } });
     return;
   }
   if (error instanceof TicketNotFoundError) {

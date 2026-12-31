@@ -2,7 +2,11 @@
 import { computed } from 'vue';
 import type { TicketPublic } from '@yagtda/shared';
 
-const props = defineProps<{ ticket: TicketPublic }>();
+const props = defineProps<{
+  ticket: TicketPublic;
+  epicName?: string | null;
+  epicColor?: string | null;
+}>();
 
 const typeMeta = computed(() => {
   switch (props.ticket.type) {
@@ -43,6 +47,14 @@ const statusColor = computed(() => {
     </v-list-item-title>
     <template #append>
       <div class="d-flex align-center ga-2">
+        <v-chip
+          v-if="epicName"
+          size="small"
+          :color="epicColor ?? 'grey'"
+          variant="tonal"
+        >
+          {{ epicName }}
+        </v-chip>
         <v-chip
           v-if="ticket.estimateHours"
           size="small"

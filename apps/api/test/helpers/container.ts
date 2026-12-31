@@ -8,6 +8,9 @@ import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } fro
 import type { TicketCreateData, TicketRepository } from '../../src/application/ticket-ports.js';
 import type { TicketFilters } from '@yagtda/shared';
 import type { Ticket } from '../../src/domain/ticket.js';
+import { CreateEpic, DeleteEpic, ListEpics, UpdateEpic } from '../../src/application/use-cases/epic-use-cases.js';
+import type { EpicRepository } from '../../src/application/epic-ports.js';
+import type { Epic } from '../../src/domain/epic.js';
 import type { InviteRepository } from '../../src/application/invite-ports.js';
 import type { Invite } from '../../src/domain/invite.js';
 import type { CrewMemberRepository, CrewRepository } from '../../src/application/crew-ports.js';
@@ -233,6 +236,37 @@ export class InMemoryTickets implements TicketRepository {
   }
 }
 
+export class InMemoryEpics implements EpicRepository {
+  epics: Epic[] = [];
+  private seq = 0;
+  async findById(id: string) {
+    return this.epics.find((e) => e.id === id) ?? null;
+  }
+  async listByProject(projectId: string) {
+    return this.epics.filter((e) => e.projectId === projectId);
+  }
+  async create(data: { projectId: string; name: string; color?: string; icon?: string }) {
+    const epic: Epic = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      projectId: data.projectId,
+      name: data.name,
+      color: data.color ?? null,
+      icon: data.icon ?? null,
+      createdAt: new Date(),
+    };
+    this.epics.push(epic);
+    return epic;
+  }
+  async update(id: string, data: { name?: string; color?: string; icon?: string }) {
+    const epic = this.epics.find((e) => e.id === id)!;
+    Object.assign(epic, data);
+    return epic;
+  }
+  async delete(id: string) {
+    this.epics = this.epics.filter((e) => e.id !== id);
+  }
+}
+
 export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const crewRepo = new InMemoryCrews();
   const crewMemberRepo = new InMemoryCrewMembers();
@@ -240,6 +274,7 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const inviteRepo = new InMemoryInvites();
   const projectRepo = new InMemoryProjects();
   const ticketRepo = new InMemoryTickets();
+  const epicRepo = new InMemoryEpics();
   return {
     crewRepo,
     crewMemberRepo,
@@ -266,6 +301,11 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     updateTicket: new UpdateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
     moveTicket: new MoveTicket(crewAccess, projectRepo, ticketRepo),
     deleteTicket: new DeleteTicket(crewAccess, projectRepo, ticketRepo),
+    epicRepo,
+    createEpic: new CreateEpic(crewAccess, projectRepo, epicRepo),
+    listEpics: new ListEpics(crewAccess, projectRepo, epicRepo),
+    updateEpic: new UpdateEpic(crewAccess, projectRepo, epicRepo),
+    deleteEpic: new DeleteEpic(crewAccess, projectRepo, epicRepo),
   };
 }
 

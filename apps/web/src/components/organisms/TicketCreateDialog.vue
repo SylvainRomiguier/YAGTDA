@@ -2,7 +2,10 @@
 import { computed, ref } from 'vue';
 import type { CreateTicketInput, CrewMemberPublic } from '@yagtda/shared';
 
-defineProps<{ members: CrewMemberPublic[] }>();
+defineProps<{
+  members: CrewMemberPublic[];
+  epics?: { id: string; name: string }[];
+}>();
 const emit = defineEmits<{ create: [input: CreateTicketInput] }>();
 const model = defineModel<boolean>();
 
@@ -13,6 +16,7 @@ const priority = ref<CreateTicketInput['priority']>('medium');
 const status = ref<CreateTicketInput['status']>('todo');
 const estimate = ref<number | null>(null);
 const assigneeId = ref<string | null>(null);
+const epicId = ref<string | null>(null);
 const invalid = ref(false);
 
 const types = [
@@ -36,11 +40,13 @@ function submit() {
     status: status.value,
     estimateHours: estimate.value,
     assigneeId: assigneeId.value,
+    epicId: epicId.value,
   });
   title.value = '';
   description.value = '';
   estimate.value = null;
   assigneeId.value = null;
+  epicId.value = null;
   invalid.value = false;
   model.value = false;
 }
@@ -110,14 +116,26 @@ function submit() {
             style="max-width: 120px"
           />
         </div>
-        <v-select
-          v-model="assigneeId"
-          :items="members.map((m) => ({ title: m.user.displayName, value: m.user.id }))"
-          label="Assignee"
-          clearable
-          density="comfortable"
-          class="mt-3"
-        />
+        <div class="d-flex ga-3">
+          <v-select
+            v-model="assigneeId"
+            :items="members.map((m) => ({ title: m.user.displayName, value: m.user.id }))"
+            label="Assignee"
+            clearable
+            density="comfortable"
+            hide-details
+            class="flex-1-1"
+          />
+          <v-select
+            v-model="epicId"
+            :items="(epics ?? []).map((e) => ({ title: e.name, value: e.id }))"
+            label="Epic"
+            clearable
+            density="comfortable"
+            hide-details
+            class="flex-1-1"
+          />
+        </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
