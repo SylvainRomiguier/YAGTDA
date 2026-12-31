@@ -5,7 +5,7 @@
 
 ## Phase 1: Foundation
 
-- [ ] **Task 1: Monorepo scaffold** — pnpm workspaces, TS strict, ESLint/Prettier, Vitest, skeletons for `apps/api`, `apps/web`, `packages/shared`; `pnpm -r typecheck|lint|test` green. *(M, deps: —)*
+- [x] **Task 1: Monorepo scaffold** — pnpm workspaces, TS strict, ESLint/Prettier, Vitest, skeletons for `apps/api`, `apps/web`, `packages/shared`; `pnpm -r typecheck|lint|test` green. *(M, deps: —)*
 - [ ] **Task 2: Infrastructure** — `docker-compose.yml` (Postgres latest, named volume, `5432:5432`, env-overridable creds), api zod env config, Fastify factory + `/healthz`, Drizzle + `db:migrate`/`db:generate`. Verify: compose up → `/healthz` 200. *(M, deps: 1)*
 
 ### Checkpoint: Foundation

@@ -1,0 +1,5 @@
+/**
+ * @yagtda/shared — single source of truth for zod schemas + inferred types
+ * shared by the API (validation) and the web client (typing). See AGENTS.md §4.
+ */
+export const SHARED_PACKAGE = '@yagtda/shared';

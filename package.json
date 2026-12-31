@@ -1,0 +1,26 @@
+{
+  "name": "yagtda",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.3.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "dev:shared": "pnpm --filter @yagtda/shared dev",
+    "dev:api": "pnpm --filter @yagtda/api dev",
+    "dev:web": "pnpm --filter @yagtda/web dev"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^9.33.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0",
+    "vue-eslint-parser": "^9.4.3"
+  }
+}
