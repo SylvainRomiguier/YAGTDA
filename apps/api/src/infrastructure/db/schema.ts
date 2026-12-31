@@ -43,3 +43,14 @@ export const crewMembers = pgTable(
   },
   (t) => [primaryKey({ columns: [t.crewId, t.userId] })],
 );
+
+export const invites = pgTable('invites', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  crewId: uuid('crew_id')
+    .notNull()
+    .references(() => crews.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  token: text('token').notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

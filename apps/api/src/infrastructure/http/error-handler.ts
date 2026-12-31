@@ -2,6 +2,12 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 
 import {
+  AlreadyMemberError,
+  InviteEmailMismatchError,
+  InviteExpiredError,
+  InviteNotFoundError,
+} from '../../domain/invite.js';
+import {
   CrewNotFoundError,
   LastAdminError,
   NotACrewAdminError,
@@ -33,6 +39,22 @@ export function errorHandler(
   }
   if (error instanceof LastAdminError) {
     reply.code(409).send({ error: { code: 'last_admin', message: error.message } });
+    return;
+  }
+  if (error instanceof InviteNotFoundError) {
+    reply.code(404).send({ error: { code: 'invite_not_found', message: error.message } });
+    return;
+  }
+  if (error instanceof InviteExpiredError) {
+    reply.code(410).send({ error: { code: 'invite_expired', message: error.message } });
+    return;
+  }
+  if (error instanceof AlreadyMemberError) {
+    reply.code(409).send({ error: { code: 'already_member', message: error.message } });
+    return;
+  }
+  if (error instanceof InviteEmailMismatchError) {
+    reply.code(403).send({ error: { code: 'email_mismatch', message: error.message } });
     return;
   }
   if (error instanceof InvalidCredentialsError || error instanceof InvalidSessionError) {

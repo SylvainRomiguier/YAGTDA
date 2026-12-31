@@ -1,4 +1,5 @@
 import {
+  createInviteSchema,
   crewMemberPublicSchema,
   createCrewSchema,
   updateCrewSchema,
@@ -60,6 +61,19 @@ export async function crewRoutes(app: FastifyInstance, container: AppContainer):
     const { id, userId } = memberParams.parse(request.params);
     await container.removeMember.execute(id, request.user!.id, userId);
     reply.code(204);
+  });
+
+  app.post('/crews/:id/invites', auth, async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const input = createInviteSchema.parse(request.body);
+    const invite = await container.createInvite.execute(id, request.user!.id, input.email);
+    reply.code(201);
+    return invite;
+  });
+
+  app.get('/crews/:id/invites', auth, async (request) => {
+    const { id } = idParams.parse(request.params);
+    return { invites: await container.listInvites.execute(id, request.user!.id) };
   });
 }
 

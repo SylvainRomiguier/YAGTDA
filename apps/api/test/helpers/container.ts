@@ -1,5 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 
+import { CreateInvite, ListInvites, AcceptInvite } from '../../src/application/use-cases/invite-use-cases.js';
+import type { InviteRepository } from '../../src/application/invite-ports.js';
+import type { Invite } from '../../src/domain/invite.js';
 import type { CrewMemberRepository, CrewRepository } from '../../src/application/crew-ports.js';
 import type { Crew, CrewMembership, CrewRole } from '../../src/domain/crew.js';
 import type { AppContainer } from '../../src/config/container.js';
@@ -121,10 +124,34 @@ export class InMemoryRefreshTokens implements RefreshTokenRepository {
   }
 }
 
-export function buildCrewParts() {
+export class InMemoryInvites implements InviteRepository {
+  invites: Invite[] = [];
+  private seq = 0;
+  async findByToken(token: string) {
+    return this.invites.find((i) => i.token === token) ?? null;
+  }
+  async listByCrew(crewId: string) {
+    return this.invites.filter((i) => i.crewId === crewId);
+  }
+  async create(crewId: string, email: string, token: string, expiresAt: Date) {
+    const invite: Invite = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      crewId,
+      email,
+      token,
+      expiresAt,
+      createdAt: new Date(),
+    };
+    this.invites.push(invite);
+    return invite;
+  }
+}
+
+export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const crewRepo = new InMemoryCrews();
   const crewMemberRepo = new InMemoryCrewMembers();
   const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
+  const inviteRepo = new InMemoryInvites();
   return {
     crewRepo,
     crewMemberRepo,
@@ -136,6 +163,10 @@ export function buildCrewParts() {
     deleteCrew: new DeleteCrew(crewAccess, crewRepo),
     listMembers: new ListMembers(crewAccess, crewMemberRepo),
     removeMember: new RemoveMember(crewAccess, crewMemberRepo),
+    inviteRepo,
+    createInvite: new CreateInvite(crewAccess, inviteRepo),
+    listInvites: new ListInvites(crewAccess, inviteRepo),
+    acceptInvite: new AcceptInvite(inviteRepo, crewMemberRepo, userRepo),
   };
 }
 
@@ -154,7 +185,7 @@ export function buildTestContainer(): AppContainer {
     loginUser: new LoginUser(userRepo, hasher, issuer),
     refreshSession: new RefreshSession(userRepo, refreshTokenRepo, tokenService, issuer),
     getMe: new GetMe(userRepo),
-    ...buildCrewParts(),
+    ...buildCrewParts(userRepo),
   };
 }
 

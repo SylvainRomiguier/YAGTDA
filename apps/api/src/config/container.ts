@@ -17,6 +17,9 @@ import { JwtTokenService } from '../infrastructure/security/jwt-token-service.js
 import { DrizzleUserRepository } from '../infrastructure/repositories/user-repository.js';
 import { DrizzleRefreshTokenRepository } from '../infrastructure/repositories/refresh-token-repository.js';
 import { DrizzleCrewRepository, DrizzleCrewMemberRepository } from '../infrastructure/repositories/crew-repository.js';
+import { DrizzleInviteRepository } from '../infrastructure/repositories/invite-repository.js';
+import { AcceptInvite, CreateInvite, ListInvites } from '../application/use-cases/invite-use-cases.js';
+import type { InviteRepository } from '../application/invite-ports.js';
 import {
   CrewAccess,
   CreateCrew,
@@ -49,6 +52,10 @@ export interface AppContainer {
   deleteCrew: DeleteCrew;
   listMembers: ListMembers;
   removeMember: RemoveMember;
+  inviteRepo: InviteRepository;
+  createInvite: CreateInvite;
+  listInvites: ListInvites;
+  acceptInvite: AcceptInvite;
 }
 
 /** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
@@ -68,6 +75,7 @@ export function buildContainer(env: Env): AppContainer {
   const crewRepo = new DrizzleCrewRepository(db);
   const crewMemberRepo = new DrizzleCrewMemberRepository(db);
   const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
+  const inviteRepo = new DrizzleInviteRepository(db);
 
   return {
     userRepo,
@@ -88,5 +96,9 @@ export function buildContainer(env: Env): AppContainer {
     deleteCrew: new DeleteCrew(crewAccess, crewRepo),
     listMembers: new ListMembers(crewAccess, crewMemberRepo),
     removeMember: new RemoveMember(crewAccess, crewMemberRepo),
+    inviteRepo,
+    createInvite: new CreateInvite(crewAccess, inviteRepo),
+    listInvites: new ListInvites(crewAccess, inviteRepo),
+    acceptInvite: new AcceptInvite(inviteRepo, crewMemberRepo, userRepo),
   };
 }
