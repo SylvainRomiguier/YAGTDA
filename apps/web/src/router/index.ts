@@ -6,6 +6,8 @@ import RegisterPage from '../components/pages/RegisterPage.vue';
 import HomePage from '../components/pages/HomePage.vue';
 import CrewListPage from '../components/pages/CrewListPage.vue';
 import CrewDashboardPage from '../components/pages/CrewDashboardPage.vue';
+import ProjectsPage from '../components/pages/ProjectsPage.vue';
+import ProjectPage from '../components/pages/ProjectPage.vue';
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -15,6 +17,8 @@ export const router = createRouter({
     { path: '/', component: HomePage, meta: { requiresAuth: true } },
     { path: '/crews', component: CrewListPage, meta: { requiresAuth: true } },
     { path: '/crews/:id', component: CrewDashboardPage, meta: { requiresAuth: true } },
+    { path: '/crews/:id/projects', component: ProjectsPage, meta: { requiresAuth: true } },
+    { path: '/projects/:id', component: ProjectPage, meta: { requiresAuth: true } },
   ],
 });
 

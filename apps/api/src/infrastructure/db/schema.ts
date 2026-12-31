@@ -44,6 +44,17 @@ export const crewMembers = pgTable(
   (t) => [primaryKey({ columns: [t.crewId, t.userId] })],
 );
 
+export const projects = pgTable('projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  crewId: uuid('crew_id')
+    .notNull()
+    .references(() => crews.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  color: text('color'),
+  description: text('description'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const invites = pgTable('invites', {
   id: uuid('id').primaryKey().defaultRandom(),
   crewId: uuid('crew_id')

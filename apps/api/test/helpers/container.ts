@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 
 import { CreateInvite, ListInvites, AcceptInvite } from '../../src/application/use-cases/invite-use-cases.js';
+import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../../src/application/use-cases/project-use-cases.js';
+import type { ProjectRepository } from '../../src/application/project-ports.js';
+import type { Project } from '../../src/domain/project.js';
 import type { InviteRepository } from '../../src/application/invite-ports.js';
 import type { Invite } from '../../src/domain/invite.js';
 import type { CrewMemberRepository, CrewRepository } from '../../src/application/crew-ports.js';
@@ -147,11 +150,43 @@ export class InMemoryInvites implements InviteRepository {
   }
 }
 
+export class InMemoryProjects implements ProjectRepository {
+  projects: Project[] = [];
+  private seq = 0;
+  async findById(id: string) {
+    return this.projects.find((p) => p.id === id) ?? null;
+  }
+  async listByCrew(crewId: string) {
+    return this.projects.filter((p) => p.crewId === crewId);
+  }
+  async create(data: { crewId: string; name: string; color?: string; description?: string }) {
+    const project: Project = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      crewId: data.crewId,
+      name: data.name,
+      color: data.color ?? null,
+      description: data.description ?? null,
+      createdAt: new Date(),
+    };
+    this.projects.push(project);
+    return project;
+  }
+  async update(id: string, data: { name?: string; color?: string; description?: string }) {
+    const project = this.projects.find((p) => p.id === id)!;
+    Object.assign(project, data);
+    return project;
+  }
+  async delete(id: string) {
+    this.projects = this.projects.filter((p) => p.id !== id);
+  }
+}
+
 export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const crewRepo = new InMemoryCrews();
   const crewMemberRepo = new InMemoryCrewMembers();
   const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
   const inviteRepo = new InMemoryInvites();
+  const projectRepo = new InMemoryProjects();
   return {
     crewRepo,
     crewMemberRepo,
@@ -167,6 +202,11 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     createInvite: new CreateInvite(crewAccess, inviteRepo),
     listInvites: new ListInvites(crewAccess, inviteRepo),
     acceptInvite: new AcceptInvite(inviteRepo, crewMemberRepo, userRepo),
+    projectRepo,
+    createProject: new CreateProject(crewAccess, projectRepo),
+    listProjects: new ListProjects(crewAccess, projectRepo),
+    updateProject: new UpdateProject(crewAccess, projectRepo),
+    deleteProject: new DeleteProject(crewAccess, projectRepo),
   };
 }
 

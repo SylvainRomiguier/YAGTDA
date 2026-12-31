@@ -97,6 +97,14 @@ async function removeCrew() {
         </div>
       </div>
       <v-spacer />
+      <v-btn
+        variant="text"
+        prepend-icon="mdi-view-grid"
+        class="mr-2"
+        @click="router.push(`/crews/${crewId}/projects`)"
+      >
+        Projects
+      </v-btn>
       <template v-if="isAdmin">
         <v-btn
           variant="text"

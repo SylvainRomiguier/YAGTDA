@@ -18,6 +18,9 @@ import { DrizzleUserRepository } from '../infrastructure/repositories/user-repos
 import { DrizzleRefreshTokenRepository } from '../infrastructure/repositories/refresh-token-repository.js';
 import { DrizzleCrewRepository, DrizzleCrewMemberRepository } from '../infrastructure/repositories/crew-repository.js';
 import { DrizzleInviteRepository } from '../infrastructure/repositories/invite-repository.js';
+import { DrizzleProjectRepository } from '../infrastructure/repositories/project-repository.js';
+import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../application/use-cases/project-use-cases.js';
+import type { ProjectRepository } from '../application/project-ports.js';
 import { AcceptInvite, CreateInvite, ListInvites } from '../application/use-cases/invite-use-cases.js';
 import type { InviteRepository } from '../application/invite-ports.js';
 import {
@@ -56,6 +59,11 @@ export interface AppContainer {
   createInvite: CreateInvite;
   listInvites: ListInvites;
   acceptInvite: AcceptInvite;
+  projectRepo: ProjectRepository;
+  createProject: CreateProject;
+  listProjects: ListProjects;
+  updateProject: UpdateProject;
+  deleteProject: DeleteProject;
 }
 
 /** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
@@ -76,6 +84,7 @@ export function buildContainer(env: Env): AppContainer {
   const crewMemberRepo = new DrizzleCrewMemberRepository(db);
   const crewAccess = new CrewAccess(crewRepo, crewMemberRepo);
   const inviteRepo = new DrizzleInviteRepository(db);
+  const projectRepo = new DrizzleProjectRepository(db);
 
   return {
     userRepo,
@@ -100,5 +109,10 @@ export function buildContainer(env: Env): AppContainer {
     createInvite: new CreateInvite(crewAccess, inviteRepo),
     listInvites: new ListInvites(crewAccess, inviteRepo),
     acceptInvite: new AcceptInvite(inviteRepo, crewMemberRepo, userRepo),
+    projectRepo,
+    createProject: new CreateProject(crewAccess, projectRepo),
+    listProjects: new ListProjects(crewAccess, projectRepo),
+    updateProject: new UpdateProject(crewAccess, projectRepo),
+    deleteProject: new DeleteProject(crewAccess, projectRepo),
   };
 }

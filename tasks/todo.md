@@ -26,7 +26,7 @@
 
 ## Phase 3: Projects & Tickets
 
-- [ ] **Task 8: Projects** — backend CRUD under crew + project grid/create UI. _(M, deps: 7)_
+- [x] **Task 8: Projects** — backend CRUD under crew + project grid/create UI. _(M, deps: 7)_
 - [ ] **Task 9: Ticket core backend** — `Ticket` domain + state machine, shared schemas, per-project numbering, create/update/list + filters, `position` ordering, tests. _(M, deps: 8)_
 - [ ] **Task 10: Ticket create UI** — create dialog, ticket list view. _(M, deps: 9)_
 - [ ] **Task 11: Kanban board (read)** — board query, `BoardPage` 4 columns, `TicketCard` (icon/color coding). _(M, deps: 10)_

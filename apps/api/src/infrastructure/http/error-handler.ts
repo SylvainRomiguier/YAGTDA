@@ -1,6 +1,7 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 
+import { ProjectNotFoundError } from '../../domain/project.js';
 import {
   AlreadyMemberError,
   InviteEmailMismatchError,
@@ -39,6 +40,10 @@ export function errorHandler(
   }
   if (error instanceof LastAdminError) {
     reply.code(409).send({ error: { code: 'last_admin', message: error.message } });
+    return;
+  }
+  if (error instanceof ProjectNotFoundError) {
+    reply.code(404).send({ error: { code: 'project_not_found', message: error.message } });
     return;
   }
   if (error instanceof InviteNotFoundError) {
