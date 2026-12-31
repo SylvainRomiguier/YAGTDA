@@ -1,0 +1,41 @@
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
+import { ZodError } from 'zod';
+
+import {
+  EmailAlreadyUsedError,
+  InvalidCredentialsError,
+  InvalidSessionError,
+} from '../../domain/user.js';
+
+/** Single place mapping domain errors → HTTP (AGENTS.md §2). */
+export function errorHandler(
+  error: FastifyError | Error,
+  _request: FastifyRequest,
+  reply: FastifyReply,
+): void {
+  if (error instanceof EmailAlreadyUsedError) {
+    reply.code(409).send({ error: { code: 'email_already_used', message: error.message } });
+    return;
+  }
+  if (error instanceof InvalidCredentialsError || error instanceof InvalidSessionError) {
+    reply.code(401).send({ error: { code: 'invalid_credentials', message: error.message } });
+    return;
+  }
+  if (error instanceof ZodError) {
+    reply
+      .code(400)
+      .send({ error: { code: 'validation_error', message: 'Invalid request body' } });
+    return;
+  }
+  if (error instanceof Error && error.message === 'USER_NOT_FOUND') {
+    reply.code(401).send({ error: { code: 'unauthorized', message: 'User not found' } });
+    return;
+  }
+  request_log_error(error);
+  reply.code(500).send({ error: { code: 'internal_error', message: 'Internal server error' } });
+}
+
+function request_log_error(error: Error): void {
+  // Logger intentionally silent in MVP; hook a real logger in production config.
+  if (process.env.NODE_ENV !== 'test') console.error(error);
+}

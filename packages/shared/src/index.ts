@@ -3,3 +3,5 @@
  * shared by the API (validation) and the web client (typing). See AGENTS.md §4.
  */
 export const SHARED_PACKAGE = '@yagtda/shared';
+
+export * from './auth.js';

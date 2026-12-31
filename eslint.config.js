@@ -5,7 +5,11 @@ import vueParser from 'vue-eslint-parser';
 export default tseslint.config(
   { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**'] },
   ...tseslint.configs.recommended,
-  ...vue.configs['flat/recommended'],
+  // Vue rules only apply to the web app and SFCs — not api .ts files
+  ...vue.configs['flat/recommended'].map((c) => ({
+    ...c,
+    files: ['**/*.vue', 'apps/web/**/*.ts'],
+  })),
   {
     files: ['**/*.vue'],
     languageOptions: {
