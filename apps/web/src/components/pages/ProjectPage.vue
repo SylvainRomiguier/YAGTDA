@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import type { CreateTicketInput, CrewMemberPublic, ProjectPublic } from '@yagtda/shared';
 
 import * as projectsApi from '../../api/projects.js';
@@ -10,6 +10,7 @@ import TicketRow from '../molecules/TicketRow.vue';
 import TicketCreateDialog from '../organisms/TicketCreateDialog.vue';
 
 const route = useRoute();
+const router = useRouter();
 const tickets = useTicketsStore();
 
 const project = ref<ProjectPublic | null>(null);
@@ -46,6 +47,14 @@ async function onCreate(input: CreateTicketInput) {
         {{ project.name }}
       </h1>
       <v-spacer />
+      <v-btn
+        variant="outlined"
+        prepend-icon="mdi-view-column"
+        class="mr-2"
+        @click="router.push(`/projects/${project.id}/board`)"
+      >
+        Board
+      </v-btn>
       <v-btn
         color="primary"
         prepend-icon="mdi-plus"

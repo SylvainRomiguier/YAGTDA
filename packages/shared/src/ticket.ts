@@ -48,6 +48,10 @@ export const ticketPublicSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
+export type TicketType = z.infer<typeof ticketTypeSchema>;
+export type TicketStatus = z.infer<typeof ticketStatusSchema>;
+export type TicketPriority = z.infer<typeof ticketPrioritySchema>;
+
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 export type UpdateTicketInput = z.infer<typeof updateTicketSchema>;
 export type MoveTicketInput = z.infer<typeof moveTicketSchema>;

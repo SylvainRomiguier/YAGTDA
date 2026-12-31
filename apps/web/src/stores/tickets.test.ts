@@ -51,6 +51,18 @@ describe('tickets store', () => {
     expect(store.tickets[0]!.status).toBe('todo'); // reverted
   });
 
+  it('groups tickets by status ordered by position (board)', async () => {
+    const a = { ...ticket, id: 'a', status: 'todo' as const, position: 2 };
+    const b = { ...ticket, id: 'b', status: 'todo' as const, position: 1 };
+    const c = { ...ticket, id: 'c', status: 'done' as const, position: 1 };
+    vi.mocked(ticketsApi.listTickets).mockResolvedValue([a, b, c]);
+    const store = useTicketsStore();
+    await store.load(projectId);
+    expect(store.byStatus.todo.map((t) => t.id)).toEqual(['b', 'a']);
+    expect(store.byStatus.done).toHaveLength(1);
+    expect(store.byStatus.backlog).toHaveLength(0);
+  });
+
   it('moveLocal applies the move on success', async () => {
     vi.mocked(ticketsApi.listTickets).mockResolvedValue([ticket]);
     vi.mocked(ticketsApi.moveTicket).mockResolvedValue({ ...ticket, status: 'done', position: 5 });

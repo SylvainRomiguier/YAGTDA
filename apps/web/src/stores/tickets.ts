@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { CreateTicketInput, TicketPublic } from '@yagtda/shared';
 
 import * as ticketsApi from '../api/tickets.js';
@@ -9,6 +9,24 @@ export const useTicketsStore = defineStore('tickets', () => {
   const projectId = ref<string | null>(null);
   const loaded = ref(false);
   const busy = ref(false);
+
+  /** Board grouping (Task 11): each status column, ordered by position. */
+  const byStatus = computed<{
+    backlog: TicketPublic[];
+    todo: TicketPublic[];
+    in_progress: TicketPublic[];
+    done: TicketPublic[];
+  }>(() => {
+    const groups = {
+      backlog: [] as TicketPublic[],
+      todo: [] as TicketPublic[],
+      in_progress: [] as TicketPublic[],
+      done: [] as TicketPublic[],
+    };
+    for (const t of tickets.value) groups[t.status].push(t);
+    for (const list of Object.values(groups)) list.sort((a, b) => a.position - b.position);
+    return groups;
+  });
 
   async function load(pid: string): Promise<void> {
     busy.value = true;
@@ -55,5 +73,5 @@ export const useTicketsStore = defineStore('tickets', () => {
     loaded.value = false;
   }
 
-  return { tickets, projectId, loaded, busy, load, create, remove, moveLocal, $reset };
+  return { tickets, byStatus, projectId, loaded, busy, load, create, remove, moveLocal, $reset };
 });
