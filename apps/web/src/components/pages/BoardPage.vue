@@ -62,6 +62,9 @@ async function onChange(status: TicketStatus, event: DraggableEvent<TicketPublic
   // event.data is the dragged ticket; source-list calls no-op (id not found there).
   await handleDrop(event.data.id, status, lists.value[status]);
 }
+// NOTE: wired to @add/@update (drop-time events), never @change: sortablejs
+// fires `change` on every dragover, so a store update there would rebuild the
+// v-model lists mid-drag and sortablejs would then double-apply its add/remove.
 
 interface BoardGroup {
   key: string;
@@ -272,7 +275,8 @@ watch(() => route.params.id, () => void load());
             group="tickets"
             :disabled="active"
             class="d-flex flex-column ga-2"
-            @change="onChange(group.status!, $event)"
+            @add="onChange(group.status!, $event)"
+            @update="onChange(group.status!, $event)"
           >
             <TicketCard
               v-for="element in group.tickets"

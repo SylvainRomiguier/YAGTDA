@@ -108,12 +108,16 @@ watch(() => route.params.id, () => void load());
               {{ backlogList.length }}
             </v-chip>
           </div>
-          <!-- vue-draggable-plus renders the DEFAULT slot; items are v-for'd here. -->
+          <!-- vue-draggable-plus renders the DEFAULT slot; items are v-for'd here.
+               Use @add (fires once, on drop) — NOT @change, which fires on every
+               dragover: mutating the store mid-drag rebuilds these v-model lists
+               before sortablejs applies its own add/remove, duplicating cards and
+               removing the wrong ticket. -->
           <VueDraggable
             v-model="backlogList"
             group="sprints"
             class="d-flex flex-column ga-2"
-            @change="onDrop(null, $event)"
+            @add="onDrop(null, $event)"
           >
             <TicketCard
               v-for="element in backlogList"
@@ -146,7 +150,7 @@ watch(() => route.params.id, () => void load());
             v-model="sprintLists[sprint.id]!"
             group="sprints"
             class="d-flex flex-column ga-2"
-            @change="onDrop(sprint.id, $event)"
+            @add="onDrop(sprint.id, $event)"
           >
             <TicketCard
               v-for="element in sprintLists[sprint.id]"
