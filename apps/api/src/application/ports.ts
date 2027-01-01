@@ -5,6 +5,7 @@ import type { User } from '../domain/user.js';
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
+  findByIds(ids: string[]): Promise<User[]>;
   create(data: { email: string; passwordHash: string; displayName: string }): Promise<User>;
 }
 

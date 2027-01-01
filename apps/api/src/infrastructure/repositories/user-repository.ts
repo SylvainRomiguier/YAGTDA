@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { User } from '../../domain/user.js';
@@ -29,6 +29,12 @@ export class DrizzleUserRepository implements UserRepository {
   async findById(id: string): Promise<User | null> {
     const row = await this.db.query.users.findFirst({ where: eq(users.id, id) });
     return row ? toDomain(row) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<User[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.db.select().from(users).where(inArray(users.id, ids));
+    return rows.map(toDomain);
   }
 
   async create(data: { email: string; passwordHash: string; displayName: string }): Promise<User> {

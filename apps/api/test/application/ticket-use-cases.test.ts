@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { canTransition, AssigneeNotMemberError } from '../../src/domain/ticket.js';
+import { EpicNotFoundError } from '../../src/domain/epic.js';
+import { SprintNotFoundError } from '../../src/domain/sprint.js';
 import { buildCrewParts } from '../helpers/container.js';
 
 const ADMIN = '00000000-0000-4000-8000-000000000001';
@@ -87,6 +89,47 @@ describe('ticket use cases', () => {
     const moved = await parts.moveTicket.execute(t.id, MEMBER, { status: 'in_progress', position: 42 });
     expect(moved.status).toBe('in_progress');
     expect(moved.position).toBe(42);
+  });
+
+  it('rejects epic/sprint links that belong to another project', async () => {
+    const parts = await setup();
+    const other = await parts.createProject.execute(parts.crewId, ADMIN, { name: 'Mobile' });
+    const foreignEpic = await parts.createEpic.execute(other.id, ADMIN, { name: 'Elsewhere' });
+    const foreignSprint = await parts.createSprint.execute(other.id, ADMIN, { name: 'Sprint X' });
+
+    await expect(
+      parts.createTicket.execute(parts.projectId, MEMBER, {
+        title: 'A',
+        type: 'task',
+        status: 'todo',
+        priority: 'medium',
+        epicId: foreignEpic.id,
+      }),
+    ).rejects.toBeInstanceOf(EpicNotFoundError);
+
+    await expect(
+      parts.createTicket.execute(parts.projectId, MEMBER, {
+        title: 'A',
+        type: 'task',
+        status: 'todo',
+        priority: 'medium',
+        sprintId: foreignSprint.id,
+      }),
+    ).rejects.toBeInstanceOf(SprintNotFoundError);
+
+    // Same-project links are fine, on create and on update.
+    const epic = await parts.createEpic.execute(parts.projectId, ADMIN, { name: 'Here' });
+    const ticket = await parts.createTicket.execute(parts.projectId, MEMBER, {
+      title: 'A',
+      type: 'task',
+      status: 'todo',
+      priority: 'medium',
+      epicId: epic.id,
+    });
+    expect(ticket.epicId).toBe(epic.id);
+    await expect(
+      parts.updateTicket.execute(ticket.id, MEMBER, { epicId: foreignEpic.id }),
+    ).rejects.toBeInstanceOf(EpicNotFoundError);
   });
 
   it('assignee must be a crew member', async () => {

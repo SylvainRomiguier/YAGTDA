@@ -101,6 +101,9 @@ export class InMemoryUsers implements UserRepository {
   async findById(id: string) {
     return this.users.get(id) ?? null;
   }
+  async findByIds(ids: string[]) {
+    return ids.map((id) => this.users.get(id)).filter((u): u is User => u !== undefined);
+  }
   async create(data: { email: string; passwordHash: string; displayName: string }) {
     const user: User = {
       id: `00000000-0000-4000-8000-${String(this.users.size + 1).padStart(12, '0')}`,
@@ -312,6 +315,7 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const epicRepo = new InMemoryEpics();
   const sprintRepo = new InMemorySprints();
   return {
+    userRepo,
     crewRepo,
     crewMemberRepo,
     crewAccess,
@@ -320,7 +324,7 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     getCrew: new GetCrew(crewRepo, crewMemberRepo),
     updateCrew: new UpdateCrew(crewAccess, crewRepo),
     deleteCrew: new DeleteCrew(crewAccess, crewRepo),
-    listMembers: new ListMembers(crewAccess, crewMemberRepo),
+    listMembers: new ListMembers(crewAccess, crewMemberRepo, userRepo),
     removeMember: new RemoveMember(crewAccess, crewMemberRepo),
     inviteRepo,
     createInvite: new CreateInvite(crewAccess, inviteRepo),
@@ -333,9 +337,9 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     updateProject: new UpdateProject(crewAccess, projectRepo),
     deleteProject: new DeleteProject(crewAccess, projectRepo),
     ticketRepo,
-    createTicket: new CreateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
+    createTicket: new CreateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo, epicRepo, sprintRepo),
     listTickets: new ListTickets(crewAccess, projectRepo, ticketRepo),
-    updateTicket: new UpdateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo),
+    updateTicket: new UpdateTicket(crewAccess, projectRepo, crewMemberRepo, ticketRepo, epicRepo, sprintRepo),
     moveTicket: new MoveTicket(crewAccess, projectRepo, ticketRepo),
     deleteTicket: new DeleteTicket(crewAccess, projectRepo, ticketRepo),
     epicRepo,
@@ -357,7 +361,6 @@ export function buildTestContainer(): AppContainer {
   const hasher = new PlainHasher();
   const issuer = new SessionIssuer(tokenService, refreshTokenRepo);
   return {
-    userRepo,
     refreshTokenRepo,
     hasher,
     tokenService,
@@ -365,7 +368,7 @@ export function buildTestContainer(): AppContainer {
     loginUser: new LoginUser(userRepo, hasher, issuer),
     refreshSession: new RefreshSession(userRepo, refreshTokenRepo, tokenService, issuer),
     getMe: new GetMe(userRepo),
-    ...buildCrewParts(userRepo),
+    ...buildCrewParts(userRepo), // includes userRepo
   };
 }
 

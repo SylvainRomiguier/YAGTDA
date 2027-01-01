@@ -1,4 +1,4 @@
-import type { CrewRole, CrewWithRole } from '@yagtda/shared';
+import { crewMemberPublicSchema, type CrewMemberPublic, type CrewRole, type CrewWithRole } from '@yagtda/shared';
 
 import {
   CrewNotFoundError,
@@ -9,6 +9,7 @@ import {
   type CrewMembership,
 } from '../../domain/crew.js';
 import type { CrewMemberRepository, CrewRepository } from '../crew-ports.js';
+import type { UserRepository } from '../ports.js';
 
 /** Authorization guards live in use cases, not routes (spec §1). */
 export class CrewAccess {
@@ -106,11 +107,34 @@ export class ListMembers {
   constructor(
     private readonly access: CrewAccess,
     private readonly members: CrewMemberRepository,
+    private readonly users: UserRepository,
   ) {}
 
-  async execute(crewId: string, userId: string): Promise<CrewMembership[]> {
+  /**
+   * Any crew member may list members (the ticket assignee picker needs it);
+   * managing members stays admin-only (spec §1). One batched user fetch.
+   */
+  async execute(crewId: string, userId: string): Promise<CrewMemberPublic[]> {
     await this.access.requireMember(crewId, userId);
-    return this.members.listByCrew(crewId);
+    const memberships = await this.members.listByCrew(crewId);
+    const users = await this.users.findByIds(memberships.map((m) => m.userId));
+    const byId = new Map(users.map((u) => [u.id, u]));
+    return memberships.flatMap((m): CrewMemberPublic[] => {
+      const user = byId.get(m.userId);
+      if (!user) return [];
+      return [
+        crewMemberPublicSchema.parse({
+          user: {
+            id: user.id,
+            email: user.email,
+            displayName: user.displayName,
+            createdAt: user.createdAt.toISOString(),
+          },
+          role: m.role,
+          joinedAt: m.joinedAt.toISOString(),
+        }),
+      ];
+    });
   }
 }
 

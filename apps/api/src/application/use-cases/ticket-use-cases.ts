@@ -2,14 +2,36 @@ import type { MoveTicketInput, TicketFilters, TicketPublic, UpdateTicketInput } 
 
 import {
   AssigneeNotMemberError,
+  InvalidTicketTransitionError,
   TicketNotFoundError,
   canTransition,
   type Ticket,
 } from '../../domain/ticket.js';
+import { EpicNotFoundError } from '../../domain/epic.js';
+import { SprintNotFoundError } from '../../domain/sprint.js';
 import type { ProjectRepository } from '../project-ports.js';
 import type { TicketCreateData, TicketRepository } from '../ticket-ports.js';
 import type { CrewMemberRepository } from '../crew-ports.js';
+import type { EpicRepository } from '../epic-ports.js';
+import type { SprintRepository } from '../sprint-ports.js';
 import type { CrewAccess } from './crew-use-cases.js';
+
+/** Epic/sprint must exist and belong to the same project (no cross-crew links). */
+async function validateReferences(
+  epics: EpicRepository,
+  sprints: SprintRepository,
+  projectId: string,
+  refs: { epicId?: string | null; sprintId?: string | null },
+): Promise<void> {
+  if (refs.epicId) {
+    const epic = await epics.findById(refs.epicId);
+    if (!epic || epic.projectId !== projectId) throw new EpicNotFoundError();
+  }
+  if (refs.sprintId) {
+    const sprint = await sprints.findById(refs.sprintId);
+    if (!sprint || sprint.projectId !== projectId) throw new SprintNotFoundError();
+  }
+}
 
 export class CreateTicket {
   constructor(
@@ -17,6 +39,8 @@ export class CreateTicket {
     private readonly projects: ProjectRepository,
     private readonly members: CrewMemberRepository,
     private readonly tickets: TicketRepository,
+    private readonly epics: EpicRepository,
+    private readonly sprints: SprintRepository,
   ) {}
 
   async execute(projectId: string, actorId: string, data: Omit<TicketCreateData, 'projectId'>): Promise<TicketPublic> {
@@ -27,6 +51,7 @@ export class CreateTicket {
       const member = await this.members.find(project.crewId, data.assigneeId);
       if (!member) throw new AssigneeNotMemberError();
     }
+    await validateReferences(this.epics, this.sprints, projectId, data);
     const ticket = await this.tickets.create({ ...data, projectId });
     return toPublic(ticket);
   }
@@ -54,6 +79,8 @@ export class UpdateTicket {
     private readonly projects: ProjectRepository,
     private readonly members: CrewMemberRepository,
     private readonly tickets: TicketRepository,
+    private readonly epics: EpicRepository,
+    private readonly sprints: SprintRepository,
   ) {}
 
   async execute(id: string, actorId: string, data: UpdateTicketInput): Promise<TicketPublic> {
@@ -68,8 +95,9 @@ export class UpdateTicket {
       if (!member) throw new AssigneeNotMemberError();
     }
     if (data.status && !canTransition(existing.status, data.status)) {
-      throw new TicketNotFoundError();
+      throw new InvalidTicketTransitionError();
     }
+    await validateReferences(this.epics, this.sprints, existing.projectId, data);
 
     const ticket = await this.tickets.update(id, data);
     return toPublic(ticket);
@@ -90,7 +118,7 @@ export class MoveTicket {
     if (!project) throw new TicketNotFoundError();
     await this.access.requireMember(project.crewId, actorId);
     if (!canTransition(existing.status, input.status)) {
-      throw new TicketNotFoundError();
+      throw new InvalidTicketTransitionError();
     }
     const ticket = await this.tickets.update(id, { status: input.status, position: input.position });
     return toPublic(ticket);

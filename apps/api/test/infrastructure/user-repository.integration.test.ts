@@ -22,6 +22,7 @@ const dbName = `yagtda_test_${process.pid}`;
 
 describe.skipIf(!runDb || !baseUrl)('DrizzleUserRepository (integration, ephemeral db)', () => {
   let admin: pg.Client;
+  let pool: pg.Pool;
   let db: NodePgDatabase<typeof schema>;
   let repo: DrizzleUserRepository;
 
@@ -32,7 +33,10 @@ describe.skipIf(!runDb || !baseUrl)('DrizzleUserRepository (integration, ephemer
     await admin.query(`CREATE DATABASE "${dbName}"`);
 
     url.pathname = `/${dbName}`;
-    db = drizzle(url.toString(), { schema });
+    // Explicit pool so afterAll can close it before the forced drop —
+    // otherwise DROP ... WITH (FORCE) surfaces as an unhandled pg error.
+    pool = new pg.Pool({ connectionString: url.toString(), max: 3 });
+    db = drizzle(pool, { schema });
     await migrate(db, {
       migrationsFolder: fileURLToPath(new URL('../../drizzle', import.meta.url)),
     });
@@ -40,6 +44,7 @@ describe.skipIf(!runDb || !baseUrl)('DrizzleUserRepository (integration, ephemer
   });
 
   afterAll(async () => {
+    await pool.end();
     await admin.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
     await admin.end();
   });
@@ -73,5 +78,16 @@ describe.skipIf(!runDb || !baseUrl)('DrizzleUserRepository (integration, ephemer
     expect(byId?.displayName).toBe('IT');
 
     expect(await repo.findByEmail('nobody@example.com')).toBeNull();
+  });
+
+  it('rejects duplicate per-project ticket numbers at the database level', async () => {
+    const crew = await db.insert(schema.crews).values({ name: 'U' }).returning();
+    const project = await db
+      .insert(schema.projects)
+      .values({ crewId: crew[0]!.id, name: 'P' })
+      .returning();
+    const base = { projectId: project[0]!.id, title: 'T', type: 'task' as const, status: 'todo' as const, priority: 'medium' as const };
+    await db.insert(schema.tickets).values({ ...base, number: 1 });
+    await expect(db.insert(schema.tickets).values({ ...base, number: 1 })).rejects.toMatchObject({ code: '23505' });
   });
 });

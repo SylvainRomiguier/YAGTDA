@@ -9,6 +9,9 @@ const OUTSIDER = '00000000-0000-4000-8000-000000000003';
 
 async function crewWithAdmin() {
   const parts = buildCrewParts();
+  // InMemoryUsers assigns sequential ids …001/…002, matching ADMIN/MEMBER.
+  await parts.userRepo.create({ email: 'admin@example.com', passwordHash: 'h', displayName: 'Admin' });
+  await parts.userRepo.create({ email: 'member@example.com', passwordHash: 'h', displayName: 'Member' });
   const crew = await parts.createCrew.execute(ADMIN, 'Alpha crew');
   await parts.crewMemberRepo.add(crew.id, MEMBER, 'member');
   return { ...parts, crewId: crew.id };

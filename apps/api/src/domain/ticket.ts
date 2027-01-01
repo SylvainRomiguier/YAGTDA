@@ -28,13 +28,11 @@ export interface Ticket {
 }
 
 /**
- * The only state machine (spec §2). MVP boards allow free movement
- * (drag-and-drop is adjacency-free); done ↔ in_progress reopen is the
- * one rule users notice, and future restrictions plug in here.
+ * The only state machine (spec §2). MVP allows free movement between any
+ * two known statuses (drag-and-drop is adjacency-free); this is the single
+ * validation point where future transition rules plug in.
  */
 export function canTransition(from: TicketStatus, to: TicketStatus): boolean {
-  // MVP: free movement on the board (spec §2 — "drag-and-drop enforces
-  // adjacency-free moves"); unknown statuses are rejected here.
   return TICKET_STATUSES.includes(from) && TICKET_STATUSES.includes(to);
 }
 
@@ -49,5 +47,12 @@ export class AssigneeNotMemberError extends Error {
   constructor() {
     super('Assignee must be a member of the crew');
     this.name = 'AssigneeNotMemberError';
+  }
+}
+
+export class InvalidTicketTransitionError extends Error {
+  constructor() {
+    super('Invalid ticket status transition');
+    this.name = 'InvalidTicketTransitionError';
   }
 }

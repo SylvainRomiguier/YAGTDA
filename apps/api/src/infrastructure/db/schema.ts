@@ -1,4 +1,4 @@
-import { date, integer, pgTable, primaryKey, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { date, integer, pgTable, primaryKey, real, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 import type { CrewRole } from '../../domain/crew.js';
 import type { TicketPriority, TicketStatus, TicketType } from '../../domain/ticket.js';
@@ -98,7 +98,10 @@ export const tickets = pgTable('tickets', {
   position: real('position').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  // Per-project ticket counter must stay unique even under concurrent creates.
+  unique('tickets_project_id_number_uidx').on(t.projectId, t.number),
+]);
 
 export const invites = pgTable('invites', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -37,6 +37,9 @@ class FakeUserRepository implements UserRepository {
   async findById(id: string) {
     return this.users.get(id) ?? null;
   }
+  async findByIds(ids: string[]) {
+    return ids.map((id) => this.users.get(id)).filter((u): u is User => u !== undefined);
+  }
   async create(data: { email: string; passwordHash: string; displayName: string }) {
     const user = makeUser({ ...data, id: `id-${this.users.size + 1}` });
     this.users.set(user.id, user);

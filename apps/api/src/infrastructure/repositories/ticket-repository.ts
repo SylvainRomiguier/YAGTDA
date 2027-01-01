@@ -28,6 +28,13 @@ function toTicket(row: typeof tickets.$inferSelect): Ticket {
   };
 }
 
+const MAX_CREATE_ATTEMPTS = 5;
+
+/** Postgres unique-violation SQLSTATE. */
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505';
+}
+
 export class DrizzleTicketRepository implements TicketRepository {
   constructor(private readonly db: NodePgDatabase<typeof schema>) {}
 
@@ -52,24 +59,33 @@ export class DrizzleTicketRepository implements TicketRepository {
 
   async create(data: TicketCreateData): Promise<Ticket> {
     // Per-project number + bottom-of-column position, assigned atomically.
-    return this.db.transaction(async (tx) => {
-      const [agg] = await tx
-        .select({
-          maxNumber: sql<number>`coalesce(max(${tickets.number}), 0)`,
-          maxPosition: sql<number>`coalesce(max(${tickets.position}), 0)`,
-        })
-        .from(tickets)
-        .where(eq(tickets.projectId, data.projectId));
-      const rows = await tx
-        .insert(tickets)
-        .values({
-          ...data,
-          number: (agg?.maxNumber ?? 0) + 1,
-          position: (agg?.maxPosition ?? 0) + 1,
-        })
-        .returning();
-      return toTicket(rows[0]!);
-    });
+    // Concurrent creators can compute the same max+1; the unique
+    // (project_id, number) constraint rejects the loser, which we retry.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.db.transaction(async (tx) => {
+          const [agg] = await tx
+            .select({
+              maxNumber: sql<number>`coalesce(max(${tickets.number}), 0)`,
+              maxPosition: sql<number>`coalesce(max(${tickets.position}), 0)`,
+            })
+            .from(tickets)
+            .where(eq(tickets.projectId, data.projectId));
+          const rows = await tx
+            .insert(tickets)
+            .values({
+              ...data,
+              number: (agg?.maxNumber ?? 0) + 1,
+              position: (agg?.maxPosition ?? 0) + 1,
+            })
+            .returning();
+          return toTicket(rows[0]!);
+        });
+      } catch (error) {
+        if (isUniqueViolation(error) && attempt < MAX_CREATE_ATTEMPTS) continue;
+        throw error;
+      }
+    }
   }
 
   async update(id: string, data: Partial<Omit<Ticket, 'id' | 'projectId' | 'number' | 'createdAt'>>): Promise<Ticket> {

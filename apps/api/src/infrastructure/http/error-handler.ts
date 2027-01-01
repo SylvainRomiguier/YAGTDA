@@ -26,6 +26,7 @@ import {
   InvalidCredentialsError,
   InvalidSessionError,
 } from '../../domain/user.js';
+import { InvalidTicketTransitionError } from '../../domain/ticket.js';
 
 /** Single place mapping domain errors → HTTP (AGENTS.md §2). */
 export function errorHandler(
@@ -73,6 +74,10 @@ export function errorHandler(
     reply.code(400).send({ error: { code: 'assignee_not_member', message: error.message } });
     return;
   }
+  if (error instanceof InvalidTicketTransitionError) {
+    reply.code(409).send({ error: { code: 'invalid_ticket_transition', message: error.message } });
+    return;
+  }
   if (error instanceof ProjectNotFoundError) {
     reply.code(404).send({ error: { code: 'project_not_found', message: error.message } });
     return;
@@ -101,10 +106,6 @@ export function errorHandler(
     reply
       .code(400)
       .send({ error: { code: 'validation_error', message: 'Invalid request body' } });
-    return;
-  }
-  if (error instanceof Error && error.message === 'USER_NOT_FOUND') {
-    reply.code(401).send({ error: { code: 'unauthorized', message: 'User not found' } });
     return;
   }
   request_log_error(error);
