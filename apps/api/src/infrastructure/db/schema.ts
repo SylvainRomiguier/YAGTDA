@@ -1,7 +1,8 @@
-import { integer, pgTable, primaryKey, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { date, integer, pgTable, primaryKey, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import type { CrewRole } from '../../domain/crew.js';
 import type { TicketPriority, TicketStatus, TicketType } from '../../domain/ticket.js';
+import type { SprintStatus } from '../../domain/sprint.js';
 
 /** Drizzle schema — infrastructure layer only (AGENTS.md §2). */
 
@@ -53,6 +54,18 @@ export const projects = pgTable('projects', {
   name: text('name').notNull(),
   color: text('color'),
   description: text('description'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sprints = pgTable('sprints', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  projectId: uuid('project_id')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  startsOn: date('starts_on'),
+  endsOn: date('ends_on'),
+  status: text('status').$type<SprintStatus>().notNull().default('planned'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

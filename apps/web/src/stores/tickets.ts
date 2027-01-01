@@ -51,6 +51,22 @@ export const useTicketsStore = defineStore('tickets', () => {
     tickets.value = tickets.value.filter((t) => t.id !== id);
   }
 
+  /** Assign/unassign a sprint; optimistic, revert on failure (Task 14). */
+  async function assignSprintLocal(id: string, sprintId: string | null): Promise<void> {
+    const previous = tickets.value.find((t) => t.id === id);
+    if (previous) {
+      tickets.value = tickets.value.map((t) => (t.id === id ? { ...t, sprintId } : t));
+    }
+    try {
+      await ticketsApi.updateTicket(id, { sprintId });
+    } catch (error) {
+      if (previous) {
+        tickets.value = tickets.value.map((t) => (t.id === id ? previous : t));
+      }
+      throw error;
+    }
+  }
+
   /** Optimistic move used by the board (Task 12); revert on failure. */
   async function moveLocal(id: string, status: TicketPublic['status'], position: number): Promise<TicketPublic> {
     const previous = tickets.value.find((t) => t.id === id);
@@ -73,5 +89,5 @@ export const useTicketsStore = defineStore('tickets', () => {
     loaded.value = false;
   }
 
-  return { tickets, byStatus, projectId, loaded, busy, load, create, remove, moveLocal, $reset };
+  return { tickets, byStatus, projectId, loaded, busy, load, create, remove, moveLocal, assignSprintLocal, $reset };
 });

@@ -5,6 +5,11 @@ import { ProjectNotFoundError } from '../../domain/project.js';
 import { AssigneeNotMemberError, TicketNotFoundError } from '../../domain/ticket.js';
 import { EpicNotFoundError } from '../../domain/epic.js';
 import {
+  ActiveSprintExistsError,
+  InvalidSprintTransitionError,
+  SprintNotFoundError,
+} from '../../domain/sprint.js';
+import {
   AlreadyMemberError,
   InviteEmailMismatchError,
   InviteExpiredError,
@@ -42,6 +47,18 @@ export function errorHandler(
   }
   if (error instanceof LastAdminError) {
     reply.code(409).send({ error: { code: 'last_admin', message: error.message } });
+    return;
+  }
+  if (error instanceof SprintNotFoundError) {
+    reply.code(404).send({ error: { code: 'sprint_not_found', message: error.message } });
+    return;
+  }
+  if (error instanceof InvalidSprintTransitionError) {
+    reply.code(409).send({ error: { code: 'invalid_sprint_transition', message: error.message } });
+    return;
+  }
+  if (error instanceof ActiveSprintExistsError) {
+    reply.code(409).send({ error: { code: 'active_sprint_exists', message: error.message } });
     return;
   }
   if (error instanceof EpicNotFoundError) {

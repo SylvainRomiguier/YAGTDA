@@ -11,6 +11,9 @@ import type { Ticket } from '../../src/domain/ticket.js';
 import { CreateEpic, DeleteEpic, ListEpics, UpdateEpic } from '../../src/application/use-cases/epic-use-cases.js';
 import type { EpicRepository } from '../../src/application/epic-ports.js';
 import type { Epic } from '../../src/domain/epic.js';
+import { CreateSprint, ListSprints, UpdateSprint } from '../../src/application/use-cases/sprint-use-cases.js';
+import type { SprintRepository } from '../../src/application/sprint-ports.js';
+import type { Sprint } from '../../src/domain/sprint.js';
 import type { InviteRepository } from '../../src/application/invite-ports.js';
 import type { Invite } from '../../src/domain/invite.js';
 import type { CrewMemberRepository, CrewRepository } from '../../src/application/crew-ports.js';
@@ -267,6 +270,38 @@ export class InMemoryEpics implements EpicRepository {
   }
 }
 
+export class InMemorySprints implements SprintRepository {
+  sprints: Sprint[] = [];
+  private seq = 0;
+  async findById(id: string) {
+    return this.sprints.find((s) => s.id === id) ?? null;
+  }
+  async listByProject(projectId: string) {
+    return this.sprints.filter((s) => s.projectId === projectId);
+  }
+  async findActive(projectId: string) {
+    return this.sprints.find((s) => s.projectId === projectId && s.status === 'active') ?? null;
+  }
+  async create(data: { projectId: string; name: string; startsOn?: string | null; endsOn?: string | null }) {
+    const sprint: Sprint = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      projectId: data.projectId,
+      name: data.name,
+      startsOn: data.startsOn ?? null,
+      endsOn: data.endsOn ?? null,
+      status: 'planned',
+      createdAt: new Date(),
+    };
+    this.sprints.push(sprint);
+    return sprint;
+  }
+  async update(id: string, data: { name?: string; startsOn?: string | null; endsOn?: string | null; status?: Sprint['status'] }) {
+    const sprint = this.sprints.find((s) => s.id === id)!;
+    Object.assign(sprint, data);
+    return sprint;
+  }
+}
+
 export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const crewRepo = new InMemoryCrews();
   const crewMemberRepo = new InMemoryCrewMembers();
@@ -275,6 +310,7 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
   const projectRepo = new InMemoryProjects();
   const ticketRepo = new InMemoryTickets();
   const epicRepo = new InMemoryEpics();
+  const sprintRepo = new InMemorySprints();
   return {
     crewRepo,
     crewMemberRepo,
@@ -306,6 +342,10 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     listEpics: new ListEpics(crewAccess, projectRepo, epicRepo),
     updateEpic: new UpdateEpic(crewAccess, projectRepo, epicRepo),
     deleteEpic: new DeleteEpic(crewAccess, projectRepo, epicRepo),
+    sprintRepo,
+    createSprint: new CreateSprint(crewAccess, projectRepo, sprintRepo),
+    listSprints: new ListSprints(crewAccess, projectRepo, sprintRepo),
+    updateSprint: new UpdateSprint(crewAccess, projectRepo, sprintRepo),
   };
 }
 

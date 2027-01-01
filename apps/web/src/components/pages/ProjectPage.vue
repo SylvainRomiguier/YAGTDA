@@ -6,6 +6,7 @@ import type { CreateTicketInput, CrewMemberPublic, EpicPublic, ProjectPublic } f
 import * as projectsApi from '../../api/projects.js';
 import * as crewsApi from '../../api/crews.js';
 import * as epicsApi from '../../api/epics.js';
+import { useSprintsStore } from '../../stores/sprints.js';
 import { useTicketsStore } from '../../stores/tickets.js';
 import TicketRow from '../molecules/TicketRow.vue';
 import TicketCreateDialog from '../organisms/TicketCreateDialog.vue';
@@ -21,6 +22,9 @@ const dialog = ref(false);
 const epicDialog = ref(false);
 const epicName = ref('');
 const epicColor = ref('#22c55e');
+const sprints = useSprintsStore();
+const sprintDialog = ref(false);
+const sprintName = ref('');
 
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 
@@ -31,6 +35,7 @@ onMounted(async () => {
   await Promise.all([
     tickets.load(id),
     epicsApi.listEpics(id).then((e) => (epics.value = e)).catch(() => undefined),
+    sprints.load(id).catch(() => undefined),
     crewsApi.listMembers(project.value.crewId).then((m) => (members.value = m)).catch(() => undefined),
   ]);
 });
@@ -49,6 +54,13 @@ async function createEpic() {
 async function removeEpic(id: string) {
   await epicsApi.deleteEpic(id);
   epics.value = epics.value.filter((e) => e.id !== id);
+}
+
+async function createSprint() {
+  if (!project.value || !sprintName.value.trim()) return;
+  await sprints.create(project.value.id, { name: sprintName.value.trim() });
+  sprintName.value = '';
+  sprintDialog.value = false;
 }
 
 async function onCreate(input: CreateTicketInput) {
@@ -78,6 +90,14 @@ async function onCreate(input: CreateTicketInput) {
         @click="router.push(`/projects/${project.id}/board`)"
       >
         Board
+      </v-btn>
+      <v-btn
+        variant="outlined"
+        prepend-icon="mdi-inbox-outline"
+        class="mr-2"
+        @click="router.push(`/projects/${project.id}/backlog`)"
+      >
+        Backlog
       </v-btn>
       <v-btn
         color="primary"
@@ -123,6 +143,66 @@ async function onCreate(input: CreateTicketInput) {
 
     <v-card class="mt-4">
       <v-card-title class="d-flex align-center">
+        Sprints
+        <v-spacer />
+        <v-btn
+          size="small"
+          variant="text"
+          prepend-icon="mdi-plus"
+          @click="sprintDialog = true"
+        >
+          New sprint
+        </v-btn>
+      </v-card-title>
+      <v-divider />
+      <v-list v-if="sprints.sprints.length > 0">
+        <v-list-item
+          v-for="sprint in sprints.sprints"
+          :key="sprint.id"
+        >
+          <v-list-item-title>{{ sprint.name }}</v-list-item-title>
+          <v-list-item-subtitle>{{ sprint.status }}</v-list-item-subtitle>
+          <template #append>
+            <div class="d-flex ga-1">
+              <v-btn
+                v-if="sprint.status === 'planned'"
+                size="small"
+                variant="tonal"
+                @click="sprints.setStatus(sprint.id, 'active')"
+              >
+                Activate
+              </v-btn>
+              <v-btn
+                v-if="sprint.status === 'active'"
+                size="small"
+                variant="tonal"
+                @click="sprints.setStatus(sprint.id, 'planned')"
+              >
+                Pause
+              </v-btn>
+              <v-btn
+                v-if="sprint.status !== 'closed'"
+                size="small"
+                variant="tonal"
+                color="error"
+                @click="sprints.setStatus(sprint.id, 'closed')"
+              >
+                Close
+              </v-btn>
+            </div>
+          </template>
+        </v-list-item>
+      </v-list>
+      <div
+        v-else
+        class="text-body-2 text-medium-emphasis pa-4"
+      >
+        No sprints — plan iterations and drag tickets into them.
+      </div>
+    </v-card>
+
+    <v-card class="mt-4">
+      <v-card-title class="d-flex align-center">
         Epics
         <v-spacer />
         <v-btn
@@ -160,6 +240,36 @@ async function onCreate(input: CreateTicketInput) {
       :epics="epics"
       @create="onCreate"
     />
+
+    <v-dialog
+      v-model="sprintDialog"
+      max-width="420"
+    >
+      <v-card title="New sprint">
+        <v-card-text>
+          <v-text-field
+            v-model="sprintName"
+            label="Name"
+            autofocus
+          />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn
+            variant="text"
+            @click="sprintDialog = false"
+          >
+            Cancel
+          </v-btn>
+          <v-btn
+            color="primary"
+            @click="createSprint"
+          >
+            Create
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog
       v-model="epicDialog"

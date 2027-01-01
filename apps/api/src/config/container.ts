@@ -21,6 +21,9 @@ import { DrizzleInviteRepository } from '../infrastructure/repositories/invite-r
 import { DrizzleProjectRepository } from '../infrastructure/repositories/project-repository.js';
 import { DrizzleTicketRepository } from '../infrastructure/repositories/ticket-repository.js';
 import { DrizzleEpicRepository } from '../infrastructure/repositories/epic-repository.js';
+import { DrizzleSprintRepository } from '../infrastructure/repositories/sprint-repository.js';
+import { CreateSprint, ListSprints, UpdateSprint } from '../application/use-cases/sprint-use-cases.js';
+import type { SprintRepository } from '../application/sprint-ports.js';
 import { CreateEpic, DeleteEpic, ListEpics, UpdateEpic } from '../application/use-cases/epic-use-cases.js';
 import type { EpicRepository } from '../application/epic-ports.js';
 import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } from '../application/use-cases/ticket-use-cases.js';
@@ -81,6 +84,10 @@ export interface AppContainer {
   listEpics: ListEpics;
   updateEpic: UpdateEpic;
   deleteEpic: DeleteEpic;
+  sprintRepo: SprintRepository;
+  createSprint: CreateSprint;
+  listSprints: ListSprints;
+  updateSprint: UpdateSprint;
 }
 
 /** Manual composition root (plan: no DI framework). Drizzle owns the pool (lazy) — safe to build without a live DB. */
@@ -104,6 +111,7 @@ export function buildContainer(env: Env): AppContainer {
   const projectRepo = new DrizzleProjectRepository(db);
   const ticketRepo = new DrizzleTicketRepository(db);
   const epicRepo = new DrizzleEpicRepository(db);
+  const sprintRepo = new DrizzleSprintRepository(db);
 
   return {
     userRepo,
@@ -144,5 +152,9 @@ export function buildContainer(env: Env): AppContainer {
     listEpics: new ListEpics(crewAccess, projectRepo, epicRepo),
     updateEpic: new UpdateEpic(crewAccess, projectRepo, epicRepo),
     deleteEpic: new DeleteEpic(crewAccess, projectRepo, epicRepo),
+    sprintRepo,
+    createSprint: new CreateSprint(crewAccess, projectRepo, sprintRepo),
+    listSprints: new ListSprints(crewAccess, projectRepo, sprintRepo),
+    updateSprint: new UpdateSprint(crewAccess, projectRepo, sprintRepo),
   };
 }

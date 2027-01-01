@@ -9,6 +9,7 @@ const props = defineProps<{
   assigneeName?: string | null;
   epicName?: string | null;
   epicColor?: string | null;
+  sprintName?: string | null;
 }>();
 
 const typeMeta = computed(() => {
@@ -74,6 +75,14 @@ const initials = computed(() =>
         variant="tonal"
       >
         {{ epicName }}
+      </v-chip>
+      <v-chip
+        v-if="sprintName"
+        size="x-small"
+        color="info"
+        variant="tonal"
+      >
+        {{ sprintName }}
       </v-chip>
     </div>
   </v-card>

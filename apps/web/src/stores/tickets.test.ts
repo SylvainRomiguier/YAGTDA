@@ -51,6 +51,15 @@ describe('tickets store', () => {
     expect(store.tickets[0]!.status).toBe('todo'); // reverted
   });
 
+  it('assignSprintLocal is optimistic and reverts on failure', async () => {
+    vi.mocked(ticketsApi.listTickets).mockResolvedValue([ticket]);
+    vi.mocked(ticketsApi.updateTicket).mockRejectedValue(new Error('boom'));
+    const store = useTicketsStore();
+    await store.load(projectId);
+    await expect(store.assignSprintLocal(ticket.id, 'sprint-1')).rejects.toThrow('boom');
+    expect(store.tickets[0]!.sprintId).toBeNull();
+  });
+
   it('groups tickets by status ordered by position (board)', async () => {
     const a = { ...ticket, id: 'a', status: 'todo' as const, position: 2 };
     const b = { ...ticket, id: 'b', status: 'todo' as const, position: 1 };

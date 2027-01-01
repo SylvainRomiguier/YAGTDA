@@ -10,3 +10,4 @@ export * from './invite.js';
 export * from './project.js';
 export * from './ticket.js';
 export * from './epic.js';
+export * from './sprint.js';

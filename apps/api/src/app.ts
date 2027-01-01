@@ -9,6 +9,7 @@ import { inviteRoutes } from './infrastructure/http/invite-routes.js';
 import { projectRoutes } from './infrastructure/http/project-routes.js';
 import { ticketRoutes } from './infrastructure/http/ticket-routes.js';
 import { epicRoutes } from './infrastructure/http/epic-routes.js';
+import { sprintRoutes } from './infrastructure/http/sprint-routes.js';
 import { errorHandler } from './infrastructure/http/error-handler.js';
 
 export interface AppOptions {
@@ -34,6 +35,7 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
   app.register((instance) => projectRoutes(instance, container), { prefix: '/api/v1' });
   app.register((instance) => ticketRoutes(instance, container), { prefix: '/api/v1' });
   app.register((instance) => epicRoutes(instance, container), { prefix: '/api/v1' });
+  app.register((instance) => sprintRoutes(instance, container), { prefix: '/api/v1' });
 
   await app.ready();
   return app;
