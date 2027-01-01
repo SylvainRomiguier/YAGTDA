@@ -3,22 +3,48 @@ name: yagtda
 services:
   db:
     image: postgres:latest
-    restart: unless-stopped
+    container_name: yagtda-db-1
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-yagtda}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yagtda}
       POSTGRES_DB: ${POSTGRES_DB:-yagtda}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
-      test:
-        - CMD-SHELL
-        - pg_isready -U ${POSTGRES_USER:-yagtda} -d ${POSTGRES_DB:-yagtda}
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-yagtda} -d ${POSTGRES_DB:-yagtda}']
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: yagtda-api-1
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-yagtda}:${POSTGRES_PASSWORD:-yagtda}@db:5432/${POSTGRES_DB:-yagtda}
+      JWT_SECRET: ${JWT_SECRET}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+    ports:
+      - '3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: yagtda-web-1
+    ports:
+      - '8080:80'
+    depends_on:
+      - api
 
 volumes:
   pgdata:

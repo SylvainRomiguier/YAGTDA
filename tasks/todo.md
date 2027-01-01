@@ -42,8 +42,8 @@
 - [x] **Task 14: Sprints & backlog** — sprint CRUD/activate/close, assignment, `BacklogPage` with DnD in/out. _(M, deps: 12)_
 - [x] **Task 15: Ticket drawer & filters** — slide-over drawer (all fields), filter chips, URL sync. _(M, deps: 12)_
 - [x] **Task 16: Polling** — `usePolling` (~15 s, isolated), refresh button, empty states. _(S, deps: 13, 14, 15)_
-- [ ] **Task 17: Docker packaging** — multi-stage Dockerfiles (api, web), full compose stack, `.env.example`. _(M, deps: 16)_
+- [x] **Task 17: Docker packaging** — multi-stage Dockerfiles (api, web), full compose stack, `.env.example`. _(M, deps: 16)_
 
 ### Checkpoint: Complete
 
-- [ ] All spec §6 acceptance criteria checked; `docker compose up` zero manual steps
+- [x] All spec §6 acceptance criteria checked; `docker compose up` zero manual steps
