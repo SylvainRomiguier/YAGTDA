@@ -9,6 +9,7 @@ import * as epicsApi from '../../api/epics.js';
 import { useSprintsStore } from '../../stores/sprints.js';
 import TicketDrawer from '../organisms/TicketDrawer.vue';
 import { useTicketFilters } from '../../composables/useTicketFilters.js';
+import { usePolling } from '../../composables/usePolling.js';
 import { useTicketsStore } from '../../stores/tickets.js';
 import TicketRow from '../molecules/TicketRow.vue';
 import TicketCreateDialog from '../organisms/TicketCreateDialog.vue';
@@ -31,6 +32,7 @@ const sprintName = ref('');
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 const drawerTicketId = ref<string | null>(null);
 const { filters, active, reset, matches } = useTicketFilters();
+const { polling, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
 
 onMounted(async () => {
   const id = route.params.id as string;
@@ -42,6 +44,7 @@ onMounted(async () => {
     sprints.load(id).catch(() => undefined),
     crewsApi.listMembers(project.value.crewId).then((m) => (members.value = m)).catch(() => undefined),
   ]);
+  start();
 });
 
 async function createEpic() {
@@ -102,6 +105,15 @@ async function onCreate(input: CreateTicketInput) {
         @click="router.push(`/projects/${project.id}/backlog`)"
       >
         Backlog
+      </v-btn>
+      <v-btn
+        icon="mdi-refresh"
+        variant="text"
+        :loading="polling"
+        class="mr-2"
+        @click="refresh"
+      >
+        <v-icon>mdi-refresh</v-icon>
       </v-btn>
       <v-btn
         color="primary"

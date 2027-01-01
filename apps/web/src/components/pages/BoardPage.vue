@@ -13,6 +13,7 @@ import TicketCard from '../molecules/TicketCard.vue';
 import TicketDrawer from '../organisms/TicketDrawer.vue';
 import * as crewsApi from '../../api/crews.js';
 import { useTicketFilters } from '../../composables/useTicketFilters.js';
+import { usePolling } from '../../composables/usePolling.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +26,7 @@ const members = ref<CrewMemberPublic[]>([]);
 const groupBy = ref<'status' | 'epic'>('status');
 const drawerTicketId = ref<string | null>(null);
 const { filters, active, reset, matches } = useTicketFilters();
+const { polling, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
 
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 
@@ -112,6 +114,7 @@ onMounted(async () => {
     epicsApi.listEpics(id).then((e) => (epics.value = e)).catch(() => undefined),
     crewsApi.listMembers(project.value.crewId).then((m) => (members.value = m)).catch(() => undefined),
   ]);
+  start();
 });
 </script>
 
@@ -139,7 +142,41 @@ onMounted(async () => {
           class="ml-2"
         />
       </h1>
+      <v-spacer />
+      <v-btn
+        icon="mdi-refresh"
+        variant="text"
+        :loading="polling"
+        @click="refresh"
+      >
+        <v-icon>mdi-refresh</v-icon>
+      </v-btn>
     </div>
+
+    <v-card
+      v-if="tickets.tickets.length === 0"
+      class="mb-3 text-center py-8"
+      variant="outlined"
+    >
+      <v-icon
+        icon="mdi-ticket-outline"
+        size="48"
+        class="mb-2"
+      />
+      <div class="text-body-1">
+        No tickets yet
+      </div>
+      <div class="text-body-2 text-medium-emphasis">
+        Create one from the project page, then drag it across the board.
+      </div>
+      <v-btn
+        class="mt-3"
+        variant="tonal"
+        @click="router.push(`/projects/${project.id}`)"
+      >
+        Go to project
+      </v-btn>
+    </v-card>
 
     <v-card class="mb-3 pa-3">
       <div class="d-flex ga-2 align-center">
