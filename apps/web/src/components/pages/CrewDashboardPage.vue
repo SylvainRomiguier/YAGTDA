@@ -8,6 +8,7 @@ import * as crewsApi from '../../api/crews.js';
 import MemberRow from '../molecules/MemberRow.vue';
 import InviteDialog from '../organisms/InviteDialog.vue';
 import { ApiError } from '../../api/client.js';
+import { useNotifications } from '../../composables/useNotifications.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -20,6 +21,7 @@ const copiedToken = ref<string | null>(null);
 const actionError = ref<string | null>(null);
 const renaming = ref(false);
 const renameValue = ref('');
+const { reportError } = useNotifications();
 
 const crew = computed(() => crews.crews.find((c) => c.id === crewId) ?? null);
 const isAdmin = computed(() => crew.value?.myRole === 'admin');
@@ -52,15 +54,23 @@ async function copyToken(token: string) {
 
 async function rename() {
   if (!renameValue.value.trim() || !crew.value) return;
-  await crewsApi.updateCrew(crewId, { name: renameValue.value.trim() });
-  renaming.value = false;
-  await crews.loadCrewDetail(crewId);
+  try {
+    await crewsApi.updateCrew(crewId, { name: renameValue.value.trim() });
+    renaming.value = false;
+    await crews.loadCrewDetail(crewId);
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 async function removeCrew() {
-  await crewsApi.deleteCrew(crewId);
-  await crews.loadCrews();
-  await router.push('/crews');
+  try {
+    await crewsApi.deleteCrew(crewId);
+    await crews.loadCrews();
+    await router.push('/crews');
+  } catch (error) {
+    reportError(error);
+  }
 }
 </script>
 

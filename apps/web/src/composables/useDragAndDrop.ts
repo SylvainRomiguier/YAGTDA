@@ -27,7 +27,10 @@ export function useDragAndDrop() {
       await store.moveLocal(ticketId, status, position);
     } catch {
       // server rejected the move (stale state): revert and resync
-      await store.load(store.projectId!);
+      const projectId = store.projectId;
+      if (projectId) {
+        await store.load(projectId).catch(() => undefined);
+      }
     }
   }
 

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 
 import { useProjectsStore } from '../../stores/projects.js';
 import { useCrewsStore } from '../../stores/crews.js';
+import { useNotifications } from '../../composables/useNotifications.js';
 
 const route = useRoute();
 const projects = useProjectsStore();
@@ -14,21 +15,28 @@ const dialog = ref(false);
 const name = ref('');
 const color = ref('#3b82f6');
 const description = ref('');
+const { reportError } = useNotifications();
 
 onMounted(() => {
+  // The admin gate below reads crews.myRole — the store must be loaded first.
+  crews.loadCrews().catch(() => undefined);
   projects.load(crewId).catch(() => undefined);
 });
 
 async function create() {
   if (!name.value.trim()) return;
-  await projects.create(crewId, {
-    name: name.value.trim(),
-    color: color.value,
-    description: description.value.trim() || undefined,
-  });
-  dialog.value = false;
-  name.value = '';
-  description.value = '';
+  try {
+    await projects.create(crewId, {
+      name: name.value.trim(),
+      color: color.value,
+      description: description.value.trim() || undefined,
+    });
+    dialog.value = false;
+    name.value = '';
+    description.value = '';
+  } catch (error) {
+    reportError(error);
+  }
 }
 </script>
 

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { useCrewsStore } from '../../stores/crews.js';
 import { ApiError } from '../../api/client.js';
+import { useNotifications } from '../../composables/useNotifications.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -13,6 +14,7 @@ const createDialog = ref(false);
 const newName = ref('');
 const joinToken = ref('');
 const joinError = ref<string | null>(null);
+const { reportError } = useNotifications();
 
 onMounted(async () => {
   await crews.loadCrews().catch(() => undefined);
@@ -23,10 +25,14 @@ onMounted(async () => {
 
 async function create() {
   if (!newName.value.trim()) return;
-  const crew = await crews.createCrew(newName.value.trim());
-  createDialog.value = false;
-  newName.value = '';
-  await router.push(`/crews/${crew.id}`);
+  try {
+    const crew = await crews.createCrew(newName.value.trim());
+    createDialog.value = false;
+    newName.value = '';
+    await router.push(`/crews/${crew.id}`);
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 async function join() {

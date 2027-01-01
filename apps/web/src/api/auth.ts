@@ -43,3 +43,8 @@ export function refresh(): Promise<SessionResult> {
 export function me(): Promise<{ user: PublicUser }> {
   return apiFetch('/auth/me', { schema: z.object({ user: publicUserSchema }) });
 }
+
+/** Revokes the refresh cookie server-side; best-effort on the client. */
+export function logout(): Promise<void> {
+  return apiFetch('/auth/logout', { method: 'POST' });
+}

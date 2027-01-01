@@ -4,6 +4,10 @@ import type { PublicUser } from '@yagtda/shared';
 
 import * as authApi from '../api/auth.js';
 import { ApiError, setTokenProviders } from '../api/client.js';
+import { useTicketsStore } from './tickets.js';
+import { useCrewsStore } from './crews.js';
+import { useProjectsStore } from './projects.js';
+import { useSprintsStore } from './sprints.js';
 
 /**
  * Access token lives in memory only; the refresh token is an httpOnly cookie
@@ -68,9 +72,20 @@ export const useAuthStore = defineStore('auth', () => {
     return signIn(authApi.register(input));
   }
 
-  function logout(): void {
+  /** Revokes the session server-side, then clears every store so the next
+   *  user never inherits stale data. */
+  async function logout(): Promise<void> {
+    try {
+      await authApi.logout();
+    } catch {
+      // Best effort: local state clears even if the server call fails.
+    }
     user.value = null;
     accessToken.value = null;
+    useTicketsStore().$reset();
+    useCrewsStore().$reset();
+    useProjectsStore().$reset();
+    useSprintsStore().$reset();
   }
 
   return { user, accessToken, initialized, isAuthenticated, bootstrap, login, register, logout };

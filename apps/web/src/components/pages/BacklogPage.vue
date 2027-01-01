@@ -38,12 +38,15 @@ async function onDrop(sprintId: string | null, event: DraggableEvent<TicketPubli
   try {
     await tickets.assignSprintLocal(event.data.id, sprintId);
   } catch {
-    // server rejected: revert and resync
-    await tickets.load(route.params.id as string);
+    // server rejected: revert and resync (resync failure heals on next load)
+    const id = route.params.id;
+    if (typeof id === 'string') {
+      await tickets.load(id).catch(() => undefined);
+    }
   }
 }
 
-onMounted(async () => {
+async function load(): Promise<void> {
   const id = route.params.id as string;
   project.value = await projectsApi.getProject(id).catch(() => null);
   if (!project.value) {
@@ -52,7 +55,12 @@ onMounted(async () => {
   }
   await Promise.all([tickets.load(id), sprints.load(id)]);
   openSprints.value = sprints.sprints.filter((s) => s.status !== 'closed');
-});
+}
+
+onMounted(load);
+
+// vue-router reuses this component across /projects/:id — reload on switch.
+watch(() => route.params.id, () => void load());
 </script>
 
 <template>

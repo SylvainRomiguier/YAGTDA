@@ -4,6 +4,7 @@ import type { CrewMemberPublic, EpicPublic, TicketPublic, TicketStatus } from '@
 
 import * as ticketsApi from '../../api/tickets.js';
 import { useTicketsStore } from '../../stores/tickets.js';
+import { useNotifications } from '../../composables/useNotifications.js';
 import PriorityChip from '../atoms/PriorityChip.vue';
 
 const props = defineProps<{
@@ -15,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; deleted: [string] }>();
 
 const tickets = useTicketsStore();
+const { reportError } = useNotifications();
 
 const ticket = computed(() => tickets.tickets.find((t) => t.id === props.ticketId) ?? null);
 
@@ -28,9 +30,12 @@ const epicId = ref<string | null>(null);
 const estimate = ref<number | string | null>(null);
 const saving = ref(false);
 
+// Hydrate only when the opened ticket changes — watching the ticket object
+// would let the 15 s poll clobber unsaved edits mid-typing.
 watch(
-  ticket,
-  (t) => {
+  () => props.ticketId,
+  (id) => {
+    const t = id ? (tickets.tickets.find((x) => x.id === id) ?? null) : null;
     if (!t) return;
     title.value = t.title;
     description.value = t.description ?? '';
@@ -64,21 +69,21 @@ async function save(): Promise<void> {
   if (!ticket.value || !title.value.trim()) return;
   saving.value = true;
   try {
-    const statusChanged = status.value !== ticket.value.status;
+    // One PATCH: two sequential calls could half-apply the edit.
     await ticketsApi.updateTicket(ticket.value.id, {
       title: title.value.trim(),
       description: description.value || null,
       type: type.value,
       priority: priority.value,
+      status: status.value,
       assigneeId: assigneeId.value,
       epicId: epicId.value,
       estimateHours: toHours(estimate.value),
     });
-    if (statusChanged) {
-      await ticketsApi.updateTicket(ticket.value.id, { status: status.value });
-    }
     await tickets.load(props.projectId);
     emit('close');
+  } catch (error) {
+    reportError(error);
   } finally {
     saving.value = false;
   }
@@ -86,9 +91,13 @@ async function save(): Promise<void> {
 
 async function remove(): Promise<void> {
   if (!ticket.value) return;
-  await tickets.remove(ticket.value.id);
-  emit('deleted', ticket.value.id);
-  emit('close');
+  try {
+    await tickets.remove(ticket.value.id);
+    emit('deleted', ticket.value.id);
+    emit('close');
+  } catch (error) {
+    reportError(error);
+  }
 }
 </script>
 

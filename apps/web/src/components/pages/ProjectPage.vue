@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { CreateTicketInput, CrewMemberPublic, EpicPublic, ProjectPublic } from '@yagtda/shared';
 
@@ -10,6 +10,7 @@ import { useSprintsStore } from '../../stores/sprints.js';
 import TicketDrawer from '../organisms/TicketDrawer.vue';
 import { useTicketFilters } from '../../composables/useTicketFilters.js';
 import { usePolling } from '../../composables/usePolling.js';
+import { useNotifications } from '../../composables/useNotifications.js';
 import { useTicketsStore } from '../../stores/tickets.js';
 import TicketRow from '../molecules/TicketRow.vue';
 import TicketCreateDialog from '../organisms/TicketCreateDialog.vue';
@@ -28,13 +29,14 @@ const epicColor = ref('#22c55e');
 const sprints = useSprintsStore();
 const sprintDialog = ref(false);
 const sprintName = ref('');
+const { reportError } = useNotifications();
 
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 const drawerTicketId = ref<string | null>(null);
 const { filters, active, reset, matches } = useTicketFilters();
 const { refreshing, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
 
-onMounted(async () => {
+async function load(): Promise<void> {
   const id = route.params.id as string;
   project.value = await projectsApi.getProject(id).catch(() => null);
   if (!project.value) return;
@@ -44,34 +46,57 @@ onMounted(async () => {
     sprints.load(id).catch(() => undefined),
     crewsApi.listMembers(project.value.crewId).then((m) => (members.value = m)).catch(() => undefined),
   ]);
+}
+
+onMounted(async () => {
+  await load();
   start();
 });
 
+// vue-router reuses this component across /projects/:id — reload on switch.
+watch(() => route.params.id, () => void load());
+
 async function createEpic() {
   if (!project.value || !epicName.value.trim()) return;
-  const epic = await epicsApi.createEpic(project.value.id, {
-    name: epicName.value.trim(),
-    color: epicColor.value,
-  });
-  epics.value = [...epics.value, epic];
-  epicName.value = '';
-  epicDialog.value = false;
+  try {
+    const epic = await epicsApi.createEpic(project.value.id, {
+      name: epicName.value.trim(),
+      color: epicColor.value,
+    });
+    epics.value = [...epics.value, epic];
+    epicName.value = '';
+    epicDialog.value = false;
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 async function removeEpic(id: string) {
-  await epicsApi.deleteEpic(id);
-  epics.value = epics.value.filter((e) => e.id !== id);
+  try {
+    await epicsApi.deleteEpic(id);
+    epics.value = epics.value.filter((e) => e.id !== id);
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 async function createSprint() {
   if (!project.value || !sprintName.value.trim()) return;
-  await sprints.create(project.value.id, { name: sprintName.value.trim() });
-  sprintName.value = '';
-  sprintDialog.value = false;
+  try {
+    await sprints.create(project.value.id, { name: sprintName.value.trim() });
+    sprintName.value = '';
+    sprintDialog.value = false;
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 async function onCreate(input: CreateTicketInput) {
-  await tickets.create(input);
+  try {
+    await tickets.create(input);
+  } catch (error) {
+    reportError(error);
+  }
 }
 </script>
 

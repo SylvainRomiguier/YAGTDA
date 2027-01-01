@@ -102,7 +102,7 @@ const groups = computed<BoardGroup[]>(() => {
   return result;
 });
 
-onMounted(async () => {
+async function load(): Promise<void> {
   const id = route.params.id as string;
   project.value = await projectsApi.getProject(id).catch(() => null);
   if (!project.value) {
@@ -114,8 +114,15 @@ onMounted(async () => {
     epicsApi.listEpics(id).then((e) => (epics.value = e)).catch(() => undefined),
     crewsApi.listMembers(project.value.crewId).then((m) => (members.value = m)).catch(() => undefined),
   ]);
+}
+
+onMounted(async () => {
+  await load();
   start();
 });
+
+// vue-router reuses this component across /projects/:id/board — reload on switch.
+watch(() => route.params.id, () => void load());
 </script>
 
 <template>
@@ -255,16 +262,20 @@ onMounted(async () => {
               {{ group.tickets.length }}
             </v-chip>
           </div>
-          <!-- vue-draggable-plus renders the DEFAULT slot; items are v-for'd here. -->
+          <!-- vue-draggable-plus renders the DEFAULT slot; items are v-for'd
+               here. Render the FILTERED group so search/assignee/epic filters
+               apply; dragging is disabled while filtered (positions would be
+               ambiguous against hidden neighbours). -->
           <VueDraggable
             v-if="group.status"
             v-model="lists[group.status]"
             group="tickets"
+            :disabled="active"
             class="d-flex flex-column ga-2"
             @change="onChange(group.status!, $event)"
           >
             <TicketCard
-              v-for="element in lists[group.status]"
+              v-for="element in group.tickets"
               :key="element.id"
               :ticket="element"
               :epic-name="epicById.get(element.epicId ?? '')?.name ?? null"
