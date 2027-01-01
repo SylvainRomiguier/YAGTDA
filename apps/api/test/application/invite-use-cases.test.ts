@@ -72,4 +72,16 @@ describe('invite use cases', () => {
       AlreadyMemberError,
     );
   });
+
+  it('an accepted invite is consumed (single use)', async () => {
+    const parts = await crewWithAdmin();
+    const invite = await parts.createInvite.execute(parts.crewId, parts.adaId, 'carol@example.com');
+    await parts.acceptInvite.execute(invite.token, parts.carolId);
+
+    // Removed member cannot rejoin with the stale token.
+    await parts.crewMemberRepo.remove(parts.crewId, parts.carolId);
+    await expect(parts.acceptInvite.execute(invite.token, parts.carolId)).rejects.toBeInstanceOf(
+      InviteNotFoundError,
+    );
+  });
 });

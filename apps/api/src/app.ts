@@ -1,4 +1,5 @@
 import fastifyCookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 
 import { buildContainer, type AppContainer } from './config/container.js';
@@ -24,6 +25,8 @@ export async function createApp(options: AppOptions = {}): Promise<FastifyInstan
 
   const app = Fastify({ logger: false });
   await app.register(fastifyCookie);
+  // Opt-in per route (auth routes); no global ceiling for normal API traffic.
+  await app.register(rateLimit, { global: false });
 
   app.setErrorHandler(errorHandler);
 

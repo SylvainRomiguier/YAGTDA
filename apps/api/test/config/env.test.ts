@@ -4,7 +4,7 @@ import { parseEnv } from '../../src/config/env.js';
 
 const base = {
   DATABASE_URL: 'postgres://yagtda:yagtda@localhost:5432/yagtda',
-  JWT_SECRET: 'test-secret-0123456789',
+  JWT_SECRET: 'test-secret-0123456789-abcdefghij-klmnop',
 };
 
 describe('parseEnv', () => {
@@ -20,5 +20,14 @@ describe('parseEnv', () => {
 
   it('rejects a too-short JWT_SECRET', () => {
     expect(() => parseEnv({ ...base, JWT_SECRET: 'short' })).toThrow();
+  });
+
+  it('rejects a placeholder JWT_SECRET in production', () => {
+    expect(() =>
+      parseEnv({ ...base, NODE_ENV: 'production', JWT_SECRET: 'change_this_secret_0123456789' }),
+    ).toThrow();
+    expect(() =>
+      parseEnv({ ...base, NODE_ENV: 'production', JWT_SECRET: 'a-real-secret-that-is-long-enough-32' }),
+    ).not.toThrow();
   });
 });

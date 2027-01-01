@@ -29,6 +29,7 @@ import { JwtTokenService } from '../../src/infrastructure/security/jwt-token-ser
 import { RegisterUser } from '../../src/application/use-cases/register-user.js';
 import { LoginUser } from '../../src/application/use-cases/login-user.js';
 import { RefreshSession } from '../../src/application/use-cases/refresh-session.js';
+import { LogoutSession } from '../../src/application/use-cases/logout-session.js';
 import { GetMe } from '../../src/application/use-cases/get-me.js';
 import { SessionIssuer } from '../../src/application/services/session-issuer.js';
 import {
@@ -160,6 +161,9 @@ export class InMemoryInvites implements InviteRepository {
     };
     this.invites.push(invite);
     return invite;
+  }
+  async delete(id: string) {
+    this.invites = this.invites.filter((i) => i.id !== id);
   }
 }
 
@@ -367,6 +371,7 @@ export function buildTestContainer(): AppContainer {
     registerUser: new RegisterUser(userRepo, hasher, issuer),
     loginUser: new LoginUser(userRepo, hasher, issuer),
     refreshSession: new RefreshSession(userRepo, refreshTokenRepo, tokenService, issuer),
+    logoutSession: new LogoutSession(refreshTokenRepo, tokenService),
     getMe: new GetMe(userRepo),
     ...buildCrewParts(userRepo), // includes userRepo
   };

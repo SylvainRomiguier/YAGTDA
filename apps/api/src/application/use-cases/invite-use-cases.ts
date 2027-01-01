@@ -66,6 +66,8 @@ export class AcceptInvite {
     if (existing) throw new AlreadyMemberError();
 
     await this.members.add(invite.crewId, userId, 'member');
+    // Single use: a removed member must not rejoin with the stale token.
+    await this.invites.delete(invite.id);
     return { crewId: invite.crewId };
   }
 }

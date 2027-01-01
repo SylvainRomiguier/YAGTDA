@@ -37,4 +37,8 @@ export class DrizzleInviteRepository implements InviteRepository {
       .returning();
     return toInvite(rows[0]!);
   }
+
+  async delete(id: string): Promise<void> {
+    await this.db.delete(invites).where(eq(invites.id, id));
+  }
 }

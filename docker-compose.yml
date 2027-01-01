@@ -27,11 +27,14 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-yagtda}:${POSTGRES_PASSWORD:-yagtda}@db:5432/${POSTGRES_DB:-yagtda}
-      JWT_SECRET: ${JWT_SECRET}
+      # Fail fast instead of crash-looping on an empty secret.
+      JWT_SECRET: ${JWT_SECRET:?set in .env - see .env.example}
       ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
       REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
     ports:
-      - '3000:3000'
+      # Loopback-only: nginx in the web container already proxies /api.
+      # All-interface publishing would bypass that proxy.
+      - '127.0.0.1:3000:3000'
     depends_on:
       db:
         condition: service_healthy

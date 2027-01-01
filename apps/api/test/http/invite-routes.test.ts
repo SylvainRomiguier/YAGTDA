@@ -46,14 +46,14 @@ describe('invite routes', () => {
     expect(bobCrews.json().crews).toHaveLength(1);
     expect(bobCrews.json().crews[0].myRole).toBe('member');
 
-    // duplicate accept → 409
+    // The invite was consumed on acceptance → replay is 404, not 409.
     const again = await app.inject({
       method: 'POST',
       url: '/api/v1/invites/accept',
       headers: { authorization: `Bearer ${bobToken}` },
       payload: { token },
     });
-    expect(again.statusCode).toBe(409);
+    expect(again.statusCode).toBe(404);
     await app.close();
   });
 

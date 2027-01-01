@@ -74,6 +74,29 @@ describe('auth routes', () => {
     await app.close();
   });
 
+  it('logout revokes the refresh token server-side', async () => {
+    const app = await createApp({ env: testEnv, container: buildTestContainer() });
+    const register = await app.inject({ method: 'POST', url: '/api/v1/auth/register', payload: registerBody });
+    const cookie = cookieValue(register.headers, 'refresh_token');
+
+    const logout = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      headers: { cookie: `refresh_token=${cookie}` },
+    });
+    expect(logout.statusCode).toBe(204);
+
+    // The cookie is dead even though it would still be inside its TTL.
+    const refresh = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      headers: { cookie: `refresh_token=${cookie}` },
+    });
+    expect(refresh.statusCode).toBe(401);
+
+    await app.close();
+  });
+
   it('rejects bad credentials and missing/garbage tokens', async () => {
     const app = await createApp({ env: testEnv, container: buildTestContainer() });
     await app.inject({ method: 'POST', url: '/api/v1/auth/register', payload: registerBody });

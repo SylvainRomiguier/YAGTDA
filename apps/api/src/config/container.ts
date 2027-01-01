@@ -9,6 +9,7 @@ import type {
 } from '../application/ports.js';
 import { LoginUser } from '../application/use-cases/login-user.js';
 import { RefreshSession } from '../application/use-cases/refresh-session.js';
+import { LogoutSession } from '../application/use-cases/logout-session.js';
 import { RegisterUser } from '../application/use-cases/register-user.js';
 import { GetMe } from '../application/use-cases/get-me.js';
 import { SessionIssuer } from '../application/services/session-issuer.js';
@@ -53,6 +54,7 @@ export interface AppContainer {
   registerUser: RegisterUser;
   loginUser: LoginUser;
   refreshSession: RefreshSession;
+  logoutSession: LogoutSession;
   getMe: GetMe;
   crewRepo: CrewRepository;
   crewMemberRepo: CrewMemberRepository;
@@ -122,6 +124,7 @@ export function buildContainer(env: Env): AppContainer {
     registerUser: new RegisterUser(userRepo, hasher, sessionIssuer),
     loginUser: new LoginUser(userRepo, hasher, sessionIssuer),
     refreshSession: new RefreshSession(userRepo, refreshTokenRepo, tokenService, sessionIssuer),
+    logoutSession: new LogoutSession(refreshTokenRepo, tokenService),
     getMe: new GetMe(userRepo),
     crewRepo,
     crewMemberRepo,
