@@ -1,0 +1,33 @@
+{
+  "name": "@yagtda/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@mdi/font": "^7.4.0",
+    "@yagtda/shared": "workspace:*",
+    "pinia": "^2.3.0",
+    "vue": "^3.5.0",
+    "vue-draggable-plus": "^0.6.1",
+    "vue-router": "^4.5.0",
+    "vuetify": "^3.7.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.0",
+    "@vue/test-utils": "^2.4.0",
+    "happy-dom": "^15.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0",
+    "vue-tsc": "^2.2.0"
+  }
+}

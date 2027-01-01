@@ -1,0 +1,1 @@
+ALTER TABLE "tickets" ADD CONSTRAINT "tickets_project_id_number_uidx" UNIQUE("project_id","number");
