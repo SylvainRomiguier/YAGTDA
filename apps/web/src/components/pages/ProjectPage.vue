@@ -32,7 +32,7 @@ const sprintName = ref('');
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 const drawerTicketId = ref<string | null>(null);
 const { filters, active, reset, matches } = useTicketFilters();
-const { polling, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
+const { refreshing, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
 
 onMounted(async () => {
   const id = route.params.id as string;
@@ -109,7 +109,7 @@ async function onCreate(input: CreateTicketInput) {
       <v-btn
         icon="mdi-refresh"
         variant="text"
-        :loading="polling"
+        :loading="refreshing"
         class="mr-2"
         @click="refresh"
       >

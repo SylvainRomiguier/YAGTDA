@@ -14,10 +14,17 @@ const description = ref('');
 const type = ref<CreateTicketInput['type']>('task');
 const priority = ref<CreateTicketInput['priority']>('medium');
 const status = ref<CreateTicketInput['status']>('todo');
-const estimate = ref<number | null>(null);
+const estimate = ref<number | string | null>(null);
 const assigneeId = ref<string | null>(null);
 const epicId = ref<string | null>(null);
 const invalid = ref(false);
+
+/** v-text-field type=number yields strings; empty/NaN means "no estimate". */
+function toHours(value: number | string | null): number | null {
+  if (value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 const types = [
   { value: 'task', label: 'Task', icon: 'mdi-checkbox-blank-circle-outline' },
@@ -38,7 +45,7 @@ function submit() {
     type: type.value,
     priority: priority.value,
     status: status.value,
-    estimateHours: estimate.value,
+    estimateHours: toHours(estimate.value),
     assigneeId: assigneeId.value,
     epicId: epicId.value,
   });

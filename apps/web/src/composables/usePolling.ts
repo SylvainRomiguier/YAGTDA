@@ -8,8 +8,17 @@ export function usePolling(fn: () => Promise<void>, intervalMs = 15_000) {
   const polling = ref(false);
   let timer: ReturnType<typeof setInterval> | null = null;
 
+  const refreshing = ref(false);
+
   async function refresh(): Promise<void> {
-    await fn().catch(() => undefined);
+    refreshing.value = true;
+    try {
+      await fn();
+    } catch {
+      // polling keeps going after a failure
+    } finally {
+      refreshing.value = false;
+    }
   }
 
   function start(): void {
@@ -29,5 +38,5 @@ export function usePolling(fn: () => Promise<void>, intervalMs = 15_000) {
 
   onUnmounted(stop);
 
-  return { polling, refresh, start, stop };
+  return { polling, refreshing, refresh, start, stop };
 }

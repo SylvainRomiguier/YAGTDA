@@ -25,7 +25,7 @@ const priority = ref<TicketPublic['priority']>('medium');
 const status = ref<TicketStatus>('todo');
 const assigneeId = ref<string | null>(null);
 const epicId = ref<string | null>(null);
-const estimate = ref<number | null>(null);
+const estimate = ref<number | string | null>(null);
 const saving = ref(false);
 
 watch(
@@ -43,6 +43,13 @@ watch(
   },
   { immediate: true },
 );
+
+/** v-text-field type=number yields strings; empty/NaN means "no estimate". */
+function toHours(value: number | string | null): number | null {
+  if (value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 const numberLabel = computed(() => (ticket.value ? `#${ticket.value.number}` : ''));
 
@@ -65,7 +72,7 @@ async function save(): Promise<void> {
       priority: priority.value,
       assigneeId: assigneeId.value,
       epicId: epicId.value,
-      estimateHours: estimate.value,
+      estimateHours: toHours(estimate.value),
     });
     if (statusChanged) {
       await ticketsApi.updateTicket(ticket.value.id, { status: status.value });

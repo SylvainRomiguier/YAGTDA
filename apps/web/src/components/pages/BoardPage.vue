@@ -26,7 +26,7 @@ const members = ref<CrewMemberPublic[]>([]);
 const groupBy = ref<'status' | 'epic'>('status');
 const drawerTicketId = ref<string | null>(null);
 const { filters, active, reset, matches } = useTicketFilters();
-const { polling, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
+const { refreshing, refresh, start } = usePolling(() => tickets.load(route.params.id as string));
 
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 
@@ -146,7 +146,7 @@ onMounted(async () => {
       <v-btn
         icon="mdi-refresh"
         variant="text"
-        :loading="polling"
+        :loading="refreshing"
         @click="refresh"
       >
         <v-icon>mdi-refresh</v-icon>
