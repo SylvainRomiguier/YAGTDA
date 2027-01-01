@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import type { CrewMemberPublic } from '@yagtda/shared';
 import { VueDraggable, type DraggableEvent } from 'vue-draggable-plus';
 import type { EpicPublic, ProjectPublic, TicketPublic, TicketStatus } from '@yagtda/shared';
 
@@ -9,6 +10,9 @@ import * as epicsApi from '../../api/epics.js';
 import { useTicketsStore } from '../../stores/tickets.js';
 import { useDragAndDrop } from '../../composables/useDragAndDrop.js';
 import TicketCard from '../molecules/TicketCard.vue';
+import TicketDrawer from '../organisms/TicketDrawer.vue';
+import * as crewsApi from '../../api/crews.js';
+import { useTicketFilters } from '../../composables/useTicketFilters.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -17,7 +21,10 @@ const { handleDrop } = useDragAndDrop();
 
 const project = ref<ProjectPublic | null>(null);
 const epics = ref<EpicPublic[]>([]);
+const members = ref<CrewMemberPublic[]>([]);
 const groupBy = ref<'status' | 'epic'>('status');
+const drawerTicketId = ref<string | null>(null);
+const { filters, active, reset, matches } = useTicketFilters();
 
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
 
@@ -64,17 +71,18 @@ interface BoardGroup {
 }
 
 const groups = computed<BoardGroup[]>(() => {
+  const visible = (list: TicketPublic[]) => list.filter(matches);
   if (groupBy.value === 'status') {
     return columns.map((c) => ({
       key: c.status,
       label: c.label,
       icon: c.icon,
       color: c.color,
-      tickets: lists.value[c.status],
+      tickets: visible(lists.value[c.status]),
       status: c.status,
     }));
   }
-  const all = tickets.tickets;
+  const all = tickets.tickets.filter(matches);
   const result: BoardGroup[] = epics.value.map((e) => ({
     key: e.id,
     label: e.name,
@@ -102,6 +110,7 @@ onMounted(async () => {
   await Promise.all([
     tickets.load(id),
     epicsApi.listEpics(id).then((e) => (epics.value = e)).catch(() => undefined),
+    crewsApi.listMembers(project.value.crewId).then((m) => (members.value = m)).catch(() => undefined),
   ]);
 });
 </script>
@@ -131,6 +140,43 @@ onMounted(async () => {
         />
       </h1>
     </div>
+
+    <v-card class="mb-3 pa-3">
+      <div class="d-flex ga-2 align-center">
+        <v-text-field
+          v-model="filters.q"
+          prepend-icon="mdi-magnify"
+          placeholder="Search tickets"
+          density="comfortable"
+          hide-details
+          class="flex-1-1"
+        />
+        <v-select
+          v-model="filters.assigneeId"
+          :items="members.map((m) => ({ title: m.user.displayName, value: m.user.id }))"
+          label="Assignee"
+          clearable
+          density="comfortable"
+          hide-details
+          class="flex-1-1"
+        />
+        <v-select
+          v-model="filters.epicId"
+          :items="epics.map((e) => ({ title: e.name, value: e.id }))"
+          label="Epic"
+          clearable
+          density="comfortable"
+          hide-details
+          class="flex-1-1"
+        />
+        <v-btn
+          v-if="active"
+          icon="mdi-filter-remove"
+          variant="text"
+          @click="reset"
+        />
+      </div>
+    </v-card>
 
     <div class="d-flex align-center mb-3">
       <span class="text-caption text-medium-emphasis mr-2">Group by</span>
@@ -185,6 +231,7 @@ onMounted(async () => {
                 :ticket="element"
                 :epic-name="epicById.get(element.epicId ?? '')?.name ?? null"
                 :epic-color="epicById.get(element.epicId ?? '')?.color ?? null"
+                @click="drawerTicketId = element.id"
               />
             </template>
           </VueDraggable>
@@ -196,6 +243,7 @@ onMounted(async () => {
               v-for="ticket in group.tickets"
               :key="ticket.id"
               :ticket="ticket"
+              @click="drawerTicketId = ticket.id"
             />
           </div>
           <div
@@ -207,6 +255,16 @@ onMounted(async () => {
         </div>
       </v-col>
     </v-row>
+
+    <TicketDrawer
+      v-if="project"
+      :project-id="project.id"
+      :ticket-id="drawerTicketId"
+      :members="members"
+      :epics="epics"
+      @close="drawerTicketId = null"
+      @deleted="drawerTicketId = null"
+    />
   </v-container>
 </template>
 

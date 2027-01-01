@@ -7,6 +7,8 @@ import * as projectsApi from '../../api/projects.js';
 import * as crewsApi from '../../api/crews.js';
 import * as epicsApi from '../../api/epics.js';
 import { useSprintsStore } from '../../stores/sprints.js';
+import TicketDrawer from '../organisms/TicketDrawer.vue';
+import { useTicketFilters } from '../../composables/useTicketFilters.js';
 import { useTicketsStore } from '../../stores/tickets.js';
 import TicketRow from '../molecules/TicketRow.vue';
 import TicketCreateDialog from '../organisms/TicketCreateDialog.vue';
@@ -27,6 +29,8 @@ const sprintDialog = ref(false);
 const sprintName = ref('');
 
 const epicById = computed(() => new Map(epics.value.map((e) => [e.id, e])));
+const drawerTicketId = ref<string | null>(null);
+const { filters, active, reset, matches } = useTicketFilters();
 
 onMounted(async () => {
   const id = route.params.id as string;
@@ -126,11 +130,12 @@ async function onCreate(input: CreateTicketInput) {
       <v-divider />
       <v-list v-if="tickets.tickets.length > 0">
         <TicketRow
-          v-for="ticket in tickets.tickets"
+          v-for="ticket in tickets.tickets.filter(matches)"
           :key="ticket.id"
           :ticket="ticket"
           :epic-name="epicById.get(ticket.epicId ?? '')?.name ?? null"
           :epic-color="epicById.get(ticket.epicId ?? '')?.color ?? null"
+          @click="drawerTicketId = ticket.id"
         />
       </v-list>
       <div
@@ -138,6 +143,43 @@ async function onCreate(input: CreateTicketInput) {
         class="text-center py-8 text-medium-emphasis"
       >
         No tickets yet — create the first one.
+      </div>
+    </v-card>
+
+    <v-card class="mb-3 pa-3">
+      <div class="d-flex ga-2 align-center">
+        <v-text-field
+          v-model="filters.q"
+          prepend-icon="mdi-magnify"
+          placeholder="Search tickets"
+          density="comfortable"
+          hide-details
+          class="flex-1-1"
+        />
+        <v-select
+          v-model="filters.assigneeId"
+          :items="members.map((m) => ({ title: m.user.displayName, value: m.user.id }))"
+          label="Assignee"
+          clearable
+          density="comfortable"
+          hide-details
+          class="flex-1-1"
+        />
+        <v-select
+          v-model="filters.epicId"
+          :items="epics.map((e) => ({ title: e.name, value: e.id }))"
+          label="Epic"
+          clearable
+          density="comfortable"
+          hide-details
+          class="flex-1-1"
+        />
+        <v-btn
+          v-if="active"
+          icon="mdi-filter-remove"
+          variant="text"
+          @click="reset"
+        />
       </div>
     </v-card>
 
@@ -233,6 +275,16 @@ async function onCreate(input: CreateTicketInput) {
         No epics — group related tickets under one banner.
       </div>
     </v-card>
+
+    <TicketDrawer
+      v-if="project"
+      :project-id="project.id"
+      :ticket-id="drawerTicketId"
+      :members="members"
+      :epics="epics"
+      @close="drawerTicketId = null"
+      @deleted="drawerTicketId = null"
+    />
 
     <TicketCreateDialog
       v-model="dialog"
