@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 
 import { CreateInvite, ListInvites, AcceptInvite } from '../../src/application/use-cases/invite-use-cases.js';
-import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../../src/application/use-cases/project-use-cases.js';
+import { CreateProject, DeleteProject, GetProject, ListProjects, UpdateProject } from '../../src/application/use-cases/project-use-cases.js';
 import type { ProjectRepository } from '../../src/application/project-ports.js';
 import type { Project } from '../../src/domain/project.js';
 import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } from '../../src/application/use-cases/ticket-use-cases.js';
@@ -329,6 +329,7 @@ export function buildCrewParts(userRepo: UserRepository = new InMemoryUsers()) {
     projectRepo,
     createProject: new CreateProject(crewAccess, projectRepo),
     listProjects: new ListProjects(crewAccess, projectRepo),
+    getProject: new GetProject(crewAccess, projectRepo),
     updateProject: new UpdateProject(crewAccess, projectRepo),
     deleteProject: new DeleteProject(crewAccess, projectRepo),
     ticketRepo,

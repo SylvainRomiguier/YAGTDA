@@ -25,6 +25,11 @@ export async function projectRoutes(app: FastifyInstance, container: AppContaine
     return project;
   });
 
+  app.get('/projects/:id', auth, async (request) => {
+    const { id } = projectParams.parse(request.params);
+    return container.getProject.execute(id, request.user!.id);
+  });
+
   app.patch('/projects/:id', auth, async (request) => {
     const { id } = projectParams.parse(request.params);
     const input = updateProjectSchema.parse(request.body);

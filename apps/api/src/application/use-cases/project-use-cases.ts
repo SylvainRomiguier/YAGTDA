@@ -30,6 +30,20 @@ export class ListProjects {
   }
 }
 
+export class GetProject {
+  constructor(
+    private readonly access: CrewAccess,
+    private readonly projects: ProjectRepository,
+  ) {}
+
+  async execute(id: string, actorId: string): Promise<ProjectPublic> {
+    const project = await this.projects.findById(id);
+    if (!project) throw new ProjectNotFoundError();
+    await this.access.requireMember(project.crewId, actorId);
+    return toPublic(project);
+  }
+}
+
 export class UpdateProject {
   constructor(
     private readonly access: CrewAccess,

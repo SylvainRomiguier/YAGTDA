@@ -28,7 +28,7 @@ import { CreateEpic, DeleteEpic, ListEpics, UpdateEpic } from '../application/us
 import type { EpicRepository } from '../application/epic-ports.js';
 import { CreateTicket, DeleteTicket, ListTickets, MoveTicket, UpdateTicket } from '../application/use-cases/ticket-use-cases.js';
 import type { TicketRepository } from '../application/ticket-ports.js';
-import { CreateProject, DeleteProject, ListProjects, UpdateProject } from '../application/use-cases/project-use-cases.js';
+import { CreateProject, DeleteProject, GetProject, ListProjects, UpdateProject } from '../application/use-cases/project-use-cases.js';
 import type { ProjectRepository } from '../application/project-ports.js';
 import { AcceptInvite, CreateInvite, ListInvites } from '../application/use-cases/invite-use-cases.js';
 import type { InviteRepository } from '../application/invite-ports.js';
@@ -71,6 +71,7 @@ export interface AppContainer {
   projectRepo: ProjectRepository;
   createProject: CreateProject;
   listProjects: ListProjects;
+  getProject: GetProject;
   updateProject: UpdateProject;
   deleteProject: DeleteProject;
   ticketRepo: TicketRepository;
@@ -139,6 +140,7 @@ export function buildContainer(env: Env): AppContainer {
     projectRepo,
     createProject: new CreateProject(crewAccess, projectRepo),
     listProjects: new ListProjects(crewAccess, projectRepo),
+    getProject: new GetProject(crewAccess, projectRepo),
     updateProject: new UpdateProject(crewAccess, projectRepo),
     deleteProject: new DeleteProject(crewAccess, projectRepo),
     ticketRepo,

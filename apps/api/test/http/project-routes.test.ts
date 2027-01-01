@@ -37,6 +37,21 @@ describe('project routes', () => {
     });
     expect(list.json().projects).toHaveLength(1);
 
+    const single = await app.inject({
+      method: 'GET',
+      url: `/api/v1/projects/${projectId}`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(single.statusCode).toBe(200);
+    expect(single.json().id).toBe(projectId);
+
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/api/v1/projects/00000000-0000-4000-8000-000000000009',
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(missing.statusCode).toBe(404);
+
     const updated = await app.inject({
       method: 'PATCH',
       url: `/api/v1/projects/${projectId}`,
