@@ -19,18 +19,21 @@ const project = ref<ProjectPublic | null>(null);
 const backlogList = ref<TicketPublic[]>([]);
 const sprintLists = ref<Record<string, TicketPublic[]>>({});
 
-watch(
-  () => tickets.tickets,
-  (all) => {
-    backlogList.value = all.filter((t) => !t.sprintId).sort((a, b) => a.position - b.position);
-    const lists: Record<string, TicketPublic[]> = {};
-    for (const s of sprints.sprints) {
-      lists[s.id] = all.filter((t) => t.sprintId === s.id).sort((a, b) => a.position - b.position);
-    }
-    sprintLists.value = lists;
-  },
-  { deep: true, immediate: true },
-);
+// tickets.load and sprints.load race (Promise.all in load()); sync must run
+// whenever EITHER store updates, or a sprint column computed before the
+// sprints response arrives stays stuck empty.
+function syncLists(): void {
+  const all = tickets.tickets;
+  backlogList.value = all.filter((t) => !t.sprintId).sort((a, b) => a.position - b.position);
+  const lists: Record<string, TicketPublic[]> = {};
+  for (const s of sprints.sprints) {
+    lists[s.id] = all.filter((t) => t.sprintId === s.id).sort((a, b) => a.position - b.position);
+  }
+  sprintLists.value = lists;
+}
+
+watch(() => tickets.tickets, syncLists, { deep: true, immediate: true });
+watch(() => sprints.sprints, syncLists);
 
 const openSprints = ref<SprintPublic[]>([]);
 

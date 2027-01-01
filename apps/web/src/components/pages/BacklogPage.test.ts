@@ -12,6 +12,7 @@ import * as projectsApi from '../../api/projects.js';
 import * as sprintsApi from '../../api/sprints.js';
 import * as ticketsApi from '../../api/tickets.js';
 import BacklogPage from './BacklogPage.vue';
+import TicketCard from '../molecules/TicketCard.vue';
 
 vi.mock('../../api/projects.js');
 vi.mock('../../api/sprints.js');
@@ -120,6 +121,37 @@ describe('BacklogPage drag & drop', () => {
     await flushPromises();
     expect(ticketsApi.updateTicket).toHaveBeenCalledTimes(1);
     expect(ticketsApi.updateTicket).toHaveBeenCalledWith(inSprint.id, { sprintId: null });
+  });
+
+  // Regression: tickets.load and sprints.load race. When the tickets response
+  // lands first, the sprint columns must still populate once sprints arrive —
+  // not stay stuck on "Empty".
+  it('populates sprint columns when the sprints response arrives after tickets', async () => {
+    const inBacklog = makeTicket('11111111-1111-1111-1111-111111111111', { sprintId: null });
+    const inSprintA = makeTicket('22222222-2222-4444-8222-222222222222', { sprintId });
+    const inSprintB = makeTicket('55555555-5555-4555-8555-555555555555', { sprintId, number: 2 });
+    vi.mocked(ticketsApi.listTickets).mockResolvedValue([inBacklog, inSprintA, inSprintB]);
+
+    let releaseSprints: (sprints: SprintPublic[]) => void = () => {};
+    vi.mocked(sprintsApi.listSprints).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          releaseSprints = resolve;
+        }),
+    );
+
+    const wrapper = await mountPage();
+    // Tickets loaded, sprints still pending: only the backlog column exists.
+    expect(wrapper.findAllComponents(DragStub).length).toBe(1);
+
+    releaseSprints([sprint]);
+    await flushPromises();
+
+    // Both columns render and the sprint column holds its two tickets.
+    expect(wrapper.findAllComponents(DragStub).length).toBe(2);
+    expect(wrapper.text()).toContain('Q1-S1');
+    expect(wrapper.findAllComponents(TicketCard).length).toBe(3);
+    expect(wrapper.text()).not.toContain('Empty — drag tickets here');
   });
 
   it('assigns sprint when dropping a backlog ticket onto a sprint', async () => {
