@@ -11,6 +11,7 @@ import * as epicsApi from '../../api/epics.js';
 import * as crewsApi from '../../api/crews.js';
 import * as ticketsApi from '../../api/tickets.js';
 import BoardPage from './BoardPage.vue';
+import { defineComponent } from 'vue';
 import type { TicketPublic } from '@yagtda/shared';
 
 vi.mock('../../api/projects.js');
@@ -39,6 +40,14 @@ const ticket: TicketPublic = {
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 };
+
+/** Stand-in for VueDraggable: renders items, lets tests emit drag events. */
+const DragStub = defineComponent({
+  name: 'VueDraggable',
+  props: { modelValue: { type: Array, default: () => [] } },
+  emits: ['add', 'remove', 'update', 'change'],
+  template: '<div class="drag-stub"><slot /></div>',
+});
 
 function makeRouter(): Router {
   return createRouter({
@@ -70,11 +79,38 @@ describe('BoardPage', () => {
     await router.isReady();
 
     const wrapper = mount(BoardPage, {
-      global: { plugins: [vuetify, router], stubs: { TicketDrawer: true } },
+      global: { plugins: [vuetify, router], stubs: { TicketDrawer: true, VueDraggable: DragStub } },
     });
     await flushPromises();
     await flushPromises();
 
     expect(wrapper.text()).toContain('Fix the board');
+  });
+
+  // Regression: sortablejs fires `change` on every dragover (mid-drag). A store
+  // update there rebuilds the v-model lists before sortablejs applies its own
+  // add/update, which double-applies the move. Persist only on drop-time events.
+  it('moves the ticket on drop (@add/@update), not on @change', async () => {
+    const router = makeRouter();
+    router.push(`/projects/${projectId}/board`);
+    await router.isReady();
+
+    const wrapper = mount(BoardPage, {
+      global: { plugins: [vuetify, router], stubs: { TicketDrawer: true, VueDraggable: DragStub } },
+    });
+    await flushPromises();
+    await flushPromises();
+
+    const draggables = wrapper.findAllComponents(DragStub);
+    // columns render in order: backlog, todo, in_progress, done
+    expect(draggables.length).toBe(4);
+
+    draggables[1]!.vm.$emit('change', { data: ticket });
+    await flushPromises();
+    expect(ticketsApi.moveTicket).not.toHaveBeenCalled();
+
+    draggables[1]!.vm.$emit('add', { data: ticket });
+    await flushPromises();
+    expect(ticketsApi.moveTicket).toHaveBeenCalledTimes(1);
   });
 });
