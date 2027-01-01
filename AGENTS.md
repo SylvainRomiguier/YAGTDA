@@ -95,6 +95,7 @@ Rules:
 
 - [ ] `pnpm -r typecheck` and `pnpm -r lint` pass
 - [ ] `pnpm -r test` passes (Vitest; use cases and critical frontend logic covered)
+- [ ] Tests that need a database run against an **ephemeral database** (created + migrated at suite start, dropped at suite end). Tests must never touch the dev/prod database.
 - [ ] New API inputs validated by zod schemas in `packages/shared`
 - [ ] `docker compose up` still works
 - [ ] No scope leak into v1 (check intent doc §Out of scope)

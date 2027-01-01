@@ -1,5 +1,6 @@
 import { config as loadEnv } from 'dotenv';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 
 // vitest does not read .env — load the repo-root file like the runtime does
 loadEnv({ path: new URL('../../../../.env', import.meta.url) });
@@ -8,19 +9,39 @@ import { DrizzleUserRepository } from '../../src/infrastructure/repositories/use
 import { DrizzleTicketRepository } from '../../src/infrastructure/repositories/ticket-repository.js';
 import * as schema from '../../src/infrastructure/db/schema.js';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { sql } from 'drizzle-orm';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import pg from 'pg';
 
+/**
+ * Integration tests NEVER touch the dev/prod database: they create an
+ * ephemeral database on the same server, migrate it, and drop it at the end.
+ */
 const runDb = process.env.RUN_DB_TESTS === '1';
-const url = process.env.DATABASE_URL;
+const baseUrl = process.env.DATABASE_URL;
+const dbName = `yagtda_test_${process.pid}`;
 
-describe.skipIf(!runDb || !url)('DrizzleUserRepository (integration)', () => {
+describe.skipIf(!runDb || !baseUrl)('DrizzleUserRepository (integration, ephemeral db)', () => {
+  let admin: pg.Client;
   let db: NodePgDatabase<typeof schema>;
   let repo: DrizzleUserRepository;
 
   beforeAll(async () => {
-    db = drizzle(url!, { schema });
+    const url = new URL(baseUrl!);
+    admin = new pg.Client({ connectionString: baseUrl });
+    await admin.connect();
+    await admin.query(`CREATE DATABASE "${dbName}"`);
+
+    url.pathname = `/${dbName}`;
+    db = drizzle(url.toString(), { schema });
+    await migrate(db, {
+      migrationsFolder: fileURLToPath(new URL('../../drizzle', import.meta.url)),
+    });
     repo = new DrizzleUserRepository(db);
-    await db.execute(sql`TRUNCATE refresh_tokens, users CASCADE`);
+  });
+
+  afterAll(async () => {
+    await admin.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+    await admin.end();
   });
 
   it('numbers tickets per project and orders by position', async () => {
