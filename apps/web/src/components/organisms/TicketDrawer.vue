@@ -215,7 +215,7 @@ async function remove(): Promise<void> {
         <v-btn
           color="primary"
           :loading="saving"
-          block
+          class="flex-1-1"
           @click="save"
         >
           Save
