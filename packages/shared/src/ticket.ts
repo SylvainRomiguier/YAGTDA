@@ -6,7 +6,7 @@ export const ticketPrioritySchema = z.enum(['low', 'medium', 'high', 'urgent']);
 
 export const createTicketSchema = z.object({
   title: z.string().min(1).max(300),
-  description: z.string().max(10000).optional(),
+  description: z.string().max(10000).nullish(),
   type: ticketTypeSchema.default('task'),
   priority: ticketPrioritySchema.default('medium'),
   status: ticketStatusSchema.default('backlog'),

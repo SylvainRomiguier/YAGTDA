@@ -5,7 +5,7 @@ import type { Ticket, TicketPriority, TicketStatus, TicketType } from '../domain
 export interface TicketCreateData {
   projectId: string;
   title: string;
-  description?: string;
+  description?: string | null;
   type: TicketType;
   status: TicketStatus;
   priority: TicketPriority;

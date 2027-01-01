@@ -44,7 +44,7 @@ watch(
   { immediate: true },
 );
 
-const numberLabel = computed(() => (ticket.value ? `${ticket.value.projectNumber}-${ticket.value.number}` : ''));
+const numberLabel = computed(() => (ticket.value ? `#${ticket.value.number}` : ''));
 
 const STATUSES: { value: TicketStatus; label: string; icon: string }[] = [
   { value: 'backlog', label: 'Backlog', icon: 'mdi-inbox-outline' },
