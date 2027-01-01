@@ -255,22 +255,22 @@ onMounted(async () => {
               {{ group.tickets.length }}
             </v-chip>
           </div>
+          <!-- vue-draggable-plus renders the DEFAULT slot; items are v-for'd here. -->
           <VueDraggable
             v-if="group.status"
             v-model="lists[group.status]"
             group="tickets"
-            item-key="id"
             class="d-flex flex-column ga-2"
             @change="onChange(group.status!, $event)"
           >
-            <template #item="{ element }">
-              <TicketCard
-                :ticket="element"
-                :epic-name="epicById.get(element.epicId ?? '')?.name ?? null"
-                :epic-color="epicById.get(element.epicId ?? '')?.color ?? null"
-                @click="drawerTicketId = element.id"
-              />
-            </template>
+            <TicketCard
+              v-for="element in lists[group.status]"
+              :key="element.id"
+              :ticket="element"
+              :epic-name="epicById.get(element.epicId ?? '')?.name ?? null"
+              :epic-color="epicById.get(element.epicId ?? '')?.color ?? null"
+              @click="drawerTicketId = element.id"
+            />
           </VueDraggable>
           <div
             v-else

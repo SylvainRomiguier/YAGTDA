@@ -100,16 +100,18 @@ onMounted(async () => {
               {{ backlogList.length }}
             </v-chip>
           </div>
+          <!-- vue-draggable-plus renders the DEFAULT slot; items are v-for'd here. -->
           <VueDraggable
             v-model="backlogList"
             group="sprints"
-            item-key="id"
             class="d-flex flex-column ga-2"
             @change="onDrop(null, $event)"
           >
-            <template #item="{ element }">
-              <TicketCard :ticket="element" />
-            </template>
+            <TicketCard
+              v-for="element in backlogList"
+              :key="element.id"
+              :ticket="element"
+            />
           </VueDraggable>
         </div>
       </v-col>
@@ -135,13 +137,14 @@ onMounted(async () => {
           <VueDraggable
             v-model="sprintLists[sprint.id]!"
             group="sprints"
-            item-key="id"
             class="d-flex flex-column ga-2"
             @change="onDrop(sprint.id, $event)"
           >
-            <template #item="{ element }">
-              <TicketCard :ticket="element" />
-            </template>
+            <TicketCard
+              v-for="element in sprintLists[sprint.id]"
+              :key="element.id"
+              :ticket="element"
+            />
           </VueDraggable>
           <div
             v-if="(sprintLists[sprint.id] ?? []).length === 0"
