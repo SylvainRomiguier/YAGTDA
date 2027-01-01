@@ -21,7 +21,7 @@ const ticket = computed(() => tickets.tickets.find((t) => t.id === props.ticketI
 const title = ref('');
 const description = ref('');
 const type = ref<TicketPublic['type']>('task');
-const priority = ref<TicketPublic['priority']>('none');
+const priority = ref<TicketPublic['priority']>('medium');
 const status = ref<TicketStatus>('todo');
 const assigneeId = ref<string | null>(null);
 const epicId = ref<string | null>(null);
@@ -136,7 +136,7 @@ async function remove(): Promise<void> {
         />
         <v-select
           v-model="priority"
-          :items="['none', 'low', 'medium', 'high', 'urgent']"
+          :items="['low', 'medium', 'high', 'urgent']"
           label="Priority"
           density="comfortable"
           hide-details
